@@ -170,9 +170,9 @@ test('BankingKB.importUpdatePack updates sources & logs without mutating baselin
   KB.UPDATE_LOG.shift();
 });
 
-test('sw.js bumps cache to v9 and precaches all 9 new lib modules', () => {
+test('sw.js bumps cache to v10 and precaches all 9 new lib modules', () => {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('shahr-pc-unified-v9'));
+  assert.ok(sw.includes('shahr-pc-unified-v10'));
   for (const f of ['fa_norm.js','banking_taxonomy_v2.js','banking_knowledge_base.js','banking_engine_ui.js','pro_banking_calc.js','pro_banking_ui.js','avg_coef_advisor.js','suite_hub.js','scenario_builder.js']) {
     assert.ok(sw.includes('./lib/' + f), 'sw.js missing ' + f);
     assert.ok(html.includes('src="lib/' + f + '"'), 'index.html missing ' + f);
@@ -364,14 +364,42 @@ test('ScenarioEngine evaluates 4 presets, 23 services, hard blocks, muni exclusi
     const fontSizes = [...svg.matchAll(/font-size="([\d.]+)"/g)].map(m => +m[1]);
     assert.ok(Math.min(...fontSizes) >= 9.4, `font size too small (${Math.min(...fontSizes)}) on ${k}`);
   }
-  assert.strictEqual(SE.version, '1.1.0');
+  assert.strictEqual(SE.version, '2.0.0');
   assert.strictEqual(SE.SVG_W, 1320);
-  // Check anti-collision spacing of Corridor B edge label pills on 7-node corp_prod preset
+  assert.strictEqual(SE.LAYOUT_MODES.length, 4);
+  assert.strictEqual(SE.EDGE_STYLES.length, 3);
+  // Check all 4 layout modes x 3 edge styles produce clean SVG with zero NaN/undefined
   const cpEv = SE.evaluateScenario({ ...SE.PRESETS.corp_prod, custName: 'شرکت تولیدی افق & آزمایش' });
-  const cpSvg = SE.buildFlowSVG({ ...cpEv, custName: 'شرکت تولیدی افق & آزمایش' }, null, true);
+  for (const lm of SE.LAYOUT_MODES) {
+    for (const es of SE.EDGE_STYLES) {
+      const s = SE.buildFlowSVG(cpEv, null, true, '', { layoutMode: lm.id, edgeStyle: es.id });
+      assert.ok(s.startsWith('<svg xmlns="http://www.w3.org/2000/svg"') && s.endsWith('</svg>'));
+      assert.ok(!s.includes('undefined') && !s.includes('NaN'), `NaN/undefined in ${lm.id}/${es.id}`);
+    }
+  }
+  // Check manual drag offset dynamically expands export viewBox (no clipping)
+  const draggedSvg = SE.buildFlowSVG(cpEv, null, true, '', { layoutMode:'flow', edgeStyle:'ortho', manualOffsets:{ cust:{ dx:220, dy:-60 }, 'svc:wc':{ dx:-120, dy:80 } } });
+  const vbDrag = draggedSvg.match(/viewBox="(-?[\d.]+) (-?[\d.]+) ([\d.]+) ([\d.]+)"/);
+  assert.ok(vbDrag && +vbDrag[3] > 1400, 'Dragged card must expand export viewBox width');
+  // Check anti-collision spacing of Corridor B edge label pills on 7-node corp_prod preset
+  const cpSvg = SE.buildFlowSVG(cpEv, null, true);
   const pillYs = [...cpSvg.matchAll(/<g filter="url\(#scShPill\)">\s*<rect x="[^"]+" y="([\d.]+)"/g)].map(m => +m[1]).sort((a,b) => a-b);
   assert.ok(pillYs.length >= 5, 'expected >=5 edge label pills');
   for (let i = 1; i < pillYs.length; i++) assert.ok(pillYs[i] - pillYs[i-1] >= 22, `overlapping edge labels: ${pillYs[i-1]} vs ${pillYs[i]}`);
+
+  // Check advisory tools: buildOptimalBundle, solveTargetDeposit, pitch, checklist & compareScenarios
+  const optNodes = SE.buildOptimalBundle(SE.PRESETS.corp_prod.profile);
+  assert.ok(optNodes.length >= 4 && optNodes.some(n => n.id === 'gam') && optNodes.some(n => n.id === 'staff_pay'));
+  assert.strictEqual(SE.buildOptimalBundle({ ...SE.PRESETS.corp_prod.profile, bounced:true }).length, 1);
+  const solved = SE.solveTargetDeposit(40, 'inst', 'st5', 12);
+  assert.strictEqual(solved.length, 4);
+  assert.ok(solved[3].needAvg <= solved[0].needAvg, 'Longer k must require less or equal average deposit');
+  assert.ok(solved.some(r => r.k === 12 && r.needAvg >= 10)); // Clause 24 4x cap on 40bn
+  const pitch = SE.buildCustomerPitch(cpEv);
+  assert.ok(pitch.whatsapp.includes('شرکت تولیدی افق') && pitch.memo.includes('۵۹۲۵۱') && pitch.checklistText.includes('ماده ۱۸۶'));
+  const cmp = SE.compareScenarios(cpEv, SE.evaluateScenario(SE.applyFix(SE.PRESETS.corp_prod, 'optimize_all')));
+  assert.strictEqual(cmp.rows.length, 10);
+  assert.ok(cmp.verdict.length > 10);
 
   // Hard block: bounced cheque blocks credit/commitment services while allowing deposits
   const blk = JSON.parse(JSON.stringify(SE.PRESETS.corp_prod));

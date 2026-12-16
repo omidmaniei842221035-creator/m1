@@ -1,0 +1,440 @@
+'use strict';
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const http = require('http');
+
+const ROOT = path.resolve(__dirname, '..');
+const FaNorm = require(path.join(ROOT, 'lib/fa_norm.js'));
+const Tax = require(path.join(ROOT, 'lib/banking_taxonomy_v2.js'));
+const KB = require(path.join(ROOT, 'lib/banking_knowledge_base.js'));
+
+let passed = 0;
+function test(name, fn){
+  fn();
+  passed++;
+  console.log('PASS:', name);
+}
+
+// 1. FaNorm tests
+test('FaNorm normalizes digits, Arabic letters, ZWNJ & word boundaries', () => {
+  assert.strictEqual(FaNorm.normDigits('۱۴۰۵/۰۹/۲۵ و ٩٨'), '1405/09/25 و 98');
+  assert.strictEqual(FaNorm.normalize('پول\u200cشویی و كارت اعتباری يارانه'), 'پول شویی و کارت اعتباری یارانه');
+  assert.strictEqual(FaNorm.normNum('۹۹ / ۹۱۳۹۲'), '99/91392');
+  assert.strictEqual(FaNorm.hasWord(FaNorm.normalize('بانک مرکزی ایران'), 'بانک مرکزی'), true);
+  assert.strictEqual(FaNorm.hasWord(FaNorm.normalize('بانک مرکزیها'), 'بانک مرکزی'), false);
+});
+
+// 2. Taxonomy structure tests
+test('BankingTaxonomyV2 has 12 domains, 80 subdomains, 34 legacy maps, 60 term maps, 32 branches', () => {
+  assert.strictEqual(Tax.DOMAINS.length, 12);
+  assert.strictEqual(Tax.totalSubdomains, 80);
+  assert.strictEqual(Object.keys(Tax.LEGACY_BT_MAP).length, 34);
+  assert.strictEqual(Object.keys(Tax.TERM_TO_DOMAIN).length, 60);
+  assert.strictEqual(Tax.BRANCHES.length, 32);
+  assert.strictEqual(Object.keys(Tax.FACETS).length, 13);
+});
+
+// 3. Real m1 DOC_BASE + KBT classification verification
+const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const di = html.indexOf('const DOC_BASE=[');
+const dj = html.indexOf('];', di);
+const DOC_BASE = eval(html.slice(di + 'const DOC_BASE='.length, dj + 1));
+const ki = html.indexOf('const KBT={');
+const kj = html.indexOf('};\n', ki);
+const KBT = JSON.parse(html.slice(ki + 'const KBT='.length, kj + 1));
+
+test('Real m1 DOC_BASE (13) & KBT (12 PDFs / 230 pages / 346,744 chars) loaded cleanly', () => {
+  assert.strictEqual(DOC_BASE.length, 13);
+  assert.strictEqual(Object.keys(KBT).length, 12);
+  let pages = 0, chars = 0;
+  for (const v of Object.values(KBT)) { pages += v.p.length; for (const [,t] of v.p) chars += t.length; }
+  assert.strictEqual(pages, 230);
+  assert.strictEqual(chars, 346744);
+});
+
+test('v2 Classifier fixes empirical bugs on d_zav, d_mashaghel, d_staff, d_morv', () => {
+  const byId = Object.fromEntries(DOC_BASE.map(d => [d.id, d]));
+  const clsZav = Tax.classify(KB.docToText(byId.d_zav, KBT), byId.d_zav.title, { ownNo: byId.d_zav.no });
+  const zavIds = new Set([...clsZav.primary, ...clsZav.secondary].map(x => x.id));
+  for (const expected of ['D02', 'D03', 'D05', 'D09', 'D11']) {
+    assert.ok(zavIds.has(expected), `d_zav missing ${expected}; got ${[...zavIds].join(',')}`);
+  }
+  assert.ok(clsZav.refs.length >= 20, `expected >=20 refs on d_zav, got ${clsZav.refs.length}`);
+  assert.ok(Tax.canonicalCode(clsZav).startsWith('PRI:'));
+
+  const clsMash = Tax.classify(KB.docToText(byId.d_mashaghel, KBT), byId.d_mashaghel.title);
+  const mashPri = clsMash.primary.map(x => x.id);
+  const mashAll = [...clsMash.primary, ...clsMash.secondary].map(x => x.id);
+  assert.ok(mashPri.includes('D11'), `d_mashaghel primary must include D11 (tax); got ${mashPri.join(',')}`);
+  assert.ok(!mashAll.includes('D05'), `d_mashaghel must NOT false-positive into D05 (FX); got ${mashAll.join(',')}`);
+
+  const clsStaff = Tax.classify(KB.docToText(byId.d_staff, KBT), byId.d_staff.title);
+  const staffAll = [...clsStaff.primary, ...clsStaff.secondary].map(x => x.id);
+  assert.ok(staffAll.includes('D12'), `d_staff must include D12 (HR); got ${staffAll.join(',')}`);
+
+  const clsMorv = Tax.classify(KB.docToText(byId.d_morv, KBT), byId.d_morv.title);
+  const morvAll = [...clsMorv.primary, ...clsMorv.secondary].map(x => x.id);
+  assert.ok(morvAll.includes('D01') && morvAll.includes('D08'), `d_morv must include D01 & D08; got ${morvAll.join(',')}`);
+
+  // Print full 13-doc audit table
+  console.log('\n--- Real 13-Doc Classification Summary (v2) ---');
+  for (const d of DOC_BASE) {
+    const c = Tax.classify(KB.docToText(d, KBT), d.title, { ownNo: d.no });
+    console.log(`  ${d.id.padEnd(12)} PRI:[${c.primary.map(x=>x.id).join(',')}] SEC:[${c.secondary.map(x=>x.id).join(',')}] refs:${c.refs.length}`);
+  }
+  console.log('');
+});
+
+// 4. Knowledge Base integrity tests
+test('BankingKB has 12 source categories, 48 sources, zero dangling refs, exact read-level counts', () => {
+  assert.strictEqual(KB.SOURCE_CATEGORIES.length, 12);
+  assert.strictEqual(KB.SOURCES.length, 48);
+  const validCat = new Set(KB.SOURCE_CATEGORIES.map(c => c.id));
+  const validRead = new Set(Object.keys(KB.READ_LABELS));
+  const validLegal = new Set(Object.keys(KB.LEGAL_LABELS));
+  const srcIds = new Set();
+  for (const s of KB.SOURCES) {
+    assert.ok(!srcIds.has(s.id), 'Duplicate source ID: ' + s.id);
+    srcIds.add(s.id);
+    assert.ok(validCat.has(s.cat), 'Bad cat on ' + s.id);
+    assert.ok(validRead.has(s.read_level), 'Bad read_level on ' + s.id);
+    assert.ok(validLegal.has(s.legal_status), 'Bad legal_status on ' + s.id);
+    for (const k of ['title','pub_date','effective_date','last_updated','issuer','key_terms','requirements','links','conflicts','storage_target','citation']) {
+      assert.ok(s[k] !== undefined && s[k] !== null && (Array.isArray(s[k]) || String(s[k]).length > 0), `Missing field ${k} on ${s.id}`);
+    }
+  }
+  for (const s of KB.SOURCES) {
+    for (const lk of s.links) assert.ok(srcIds.has(lk), `Dangling link ${lk} in ${s.id}`);
+  }
+  const cov = KB.computeCoverage().summary;
+  assert.strictEqual(cov.fetched_full_or_summary, 6);
+  assert.strictEqual(cov.internal_kbt_ocr, 6);
+  assert.strictEqual(cov.verified_search_excerpt, 24);
+  assert.strictEqual(cov.catalog_reference_unread, 12);
+  assert.strictEqual(cov.fetched_full_or_summary + cov.internal_kbt_ocr + cov.verified_search_excerpt + cov.catalog_reference_unread, 48);
+});
+
+test('BankingKB has 32 entries covering B01..B32, all 15 mandatory fields & valid sources', () => {
+  assert.strictEqual(KB.ENTRIES.length, 32);
+  const srcIds = new Set(KB.SOURCES.map(s => s.id));
+  const branches = new Set();
+  const fields = ['title','category','definition','theory','laws_iran','intl_standards','methods','formulas','steps','units','errors','risks','cases','sources','last_reviewed'];
+  for (const e of KB.ENTRIES) {
+    assert.ok(!branches.has(e.branch), 'Duplicate branch ' + e.branch);
+    branches.add(e.branch);
+    for (const f of fields) {
+      assert.ok(e[f] !== undefined && e[f] !== null, `Missing ${f} on ${e.id}`);
+      if (typeof e[f] === 'string') assert.ok(e[f].trim().length > 0, `Empty string ${f} on ${e.id}`);
+      if (Array.isArray(e[f])) assert.ok(e[f].length > 0, `Empty array ${f} on ${e.id}`);
+    }
+    for (const sid of e.sources) assert.ok(srcIds.has(sid), `Dangling source ${sid} in ${e.id}`);
+  }
+  for (const b of Tax.BRANCHES) assert.ok(branches.has(b.id), 'Uncovered branch ' + b.id);
+});
+
+test('BankingKB.answerQuery satisfies 10-point standard across critical queries', () => {
+  const fx = KB.answerQuery('آیا پیش‌نویس حدود وضعیت باز ارزی بهمن ۱۴۰۴ لازم‌الاجراست؟', { docBase: DOC_BASE, kbt: KBT });
+  assert.ok(fx.warnings.some(w => w.includes('پیش‌نویس')), 'FX query must warn draft');
+  assert.ok(fx.matched_entries.some(e => e.id === 'E10'));
+
+  const omo = KB.answerQuery('دالان نرخ سود و عملیات بازار باز آبان ۱۴۰۵ چند درصد است؟', { docBase: DOC_BASE, kbt: KBT });
+  assert.ok(omo.warnings.some(w => w.includes('نیازمند تأیید نسخه رسمی')), 'OMO query must warn UNK news source');
+
+  const ftp = KB.answerQuery('فرمول FTP و RAROC را محاسبه کن', { docBase: DOC_BASE, kbt: KBT });
+  assert.ok(ftp.formulas.some(f => f.text.includes('RAROC')));
+
+  const scf = KB.answerQuery('اوراق گام و برات کارت و استعلام مؤدیان', { docBase: DOC_BASE, kbt: KBT });
+  assert.ok(scf.matched_entries.some(e => e.id === 'E25'));
+  assert.ok(scf.internal_hits.some(h => h.id === 'd_gamcard' || h.id === 'd_barat'), 'SCF query should retrieve real internal m1 docs');
+
+  const ai = KB.answerQuery('هوش مصنوعی در بانکداری ایران', { docBase: DOC_BASE, kbt: KBT });
+  assert.ok(ai.gaps.some(g => g.includes('هوش مصنوعی')), 'AI query must note Iran policy gap');
+
+  const miss = KB.answerQuery('زیگزاگ کوانتومی زحل در آب‌نبات', { docBase: DOC_BASE, kbt: KBT });
+  assert.strictEqual(miss.matched_entries.length, 0);
+  assert.ok(miss.gaps.some(g => g.includes('یافت نشد')), 'Unknown query must state lack of info');
+});
+
+test('BankingKB.importUpdatePack updates sources & logs without mutating baseline check order', () => {
+  const beforeLen = KB.SOURCES.length;
+  const beforeLog = KB.UPDATE_LOG.length;
+  const res = KB.importUpdatePack({
+    sources: [{ id:'SRC-TEST-01', cat:'SC01', title:'تست', pub_date:'1405', effective_date:'1405', last_updated:'1405', issuer:'Test', read_level:'fetched_full_or_summary', read_detail:'test', legal_status:'CUR', jurisdiction:'IR', key_terms:['test'], requirements:'test', links:[], conflicts:'none', storage_target:'B01', citation:'test' }]
+  });
+  assert.strictEqual(res.addedSources, 1);
+  assert.strictEqual(KB.SOURCES.length, beforeLen + 1);
+  assert.strictEqual(KB.UPDATE_LOG.length, beforeLog + 1);
+  // rollback test item
+  KB.SOURCES.pop();
+  KB.UPDATE_LOG.shift();
+});
+
+test('sw.js bumps cache to v8 and precaches all 9 new lib modules', () => {
+  const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  assert.ok(sw.includes('shahr-pc-unified-v8'));
+  for (const f of ['fa_norm.js','banking_taxonomy_v2.js','banking_knowledge_base.js','banking_engine_ui.js','pro_banking_calc.js','pro_banking_ui.js','avg_coef_advisor.js','suite_hub.js','scenario_builder.js']) {
+    assert.ok(sw.includes('./lib/' + f), 'sw.js missing ' + f);
+    assert.ok(html.includes('src="lib/' + f + '"'), 'index.html missing ' + f);
+  }
+});
+
+// 4b. ProBankingCalc (12 international 2026 banking tools) verification
+const Pro = require(path.join(ROOT, 'lib/pro_banking_calc.js'));
+test('ProBankingCalc OPE25 SMA, CRE20 & Output Floor match BIS specs', () => {
+  // BIS OPE25 footnote 3: BI = 35bn -> BIC = 5.37bn
+  const sma = Pro.calcSMA({ intInc: 35, intExp: 0, iea: 0, divInc: 0, feeInc: 0, feeExp: 0, otherOpInc: 0, otherOpExp: 0, tradingPL: 0, bankingPL: 0, regime: 'EU_CRR3_ILM1' });
+  assert.strictEqual(sma.bi, 35);
+  assert.strictEqual(sma.bic, 5.37);
+  assert.strictEqual(sma.ilm, 1);
+  assert.strictEqual(sma.rwa, 12.5 * 5.37);
+
+  const smaLoss = Pro.calcSMA({ intInc: 10, intExp: 0, feeInc: 5, regime: 'BCBS', annualLosses: [1,1,1,1,1,1,1,1,1,1] });
+  assert.ok(smaLoss.ilm > 1, 'High losses should yield ILM > 1 under BCBS');
+
+  assert.strictEqual(Pro.cre20RiskWeight({ exposureClass: 'res_re', ltv: 75, cfDependent: false, ead: 100 }).rw, 30);
+  assert.strictEqual(Pro.cre20RiskWeight({ exposureClass: 'res_re', ltv: 110, cfDependent: true, currencyMismatch: true, ead: 100 }).rw, 150);
+  assert.strictEqual(Pro.cre20RiskWeight({ exposureClass: 'unrated_sme', ead: 100 }).rw, 85);
+
+  const of = Pro.calcOutputFloor(120, 200, 'EU_CRR3');
+  assert.strictEqual(of.firstBindYear, 2028); // 60%*200=120 equal; 65%*200=130 binds!
+  assert.strictEqual(of.rows[of.rows.length - 1].finalRWA, 145); // 72.5%*200
+});
+
+test('ProBankingCalc IFRS9 ECL, Liquidity/CAMELS, SRP31 d578, RAROC & FRTB ES', () => {
+  const s2 = Pro.calcIFRS9ECL({ ead: 1000, lgd: 45, eir: 20, origPD12: 1.5, currPD12: 4.2, dpd: 35, maturityYears: 5 });
+  assert.strictEqual(s2.stage, 2);
+  const s3 = Pro.calcIFRS9ECL({ ead: 1000, lgd: 45, eir: 20, dpd: 95, maturityYears: 5 });
+  assert.strictEqual(s3.stage, 3);
+  assert.ok(s3.interestAccrualBase < 1000, 'Stage 3 interest must accrue on net carrying amount');
+
+  const lq = Pro.calcLiquidityAndCAMELS({ hqlaL1: 110, hqlaL2A: 30, hqlaL2B: 10, outflows30: 150, inflows30: 40, asf: 620, rsf: 510, tier1: 54, totalExposure: 900 });
+  assert.ok(lq.lcr.pass && lq.nsfr.pass && lq.leverage.pass);
+  assert.ok(lq.camels.composite >= 1 && lq.camels.composite <= 5);
+
+  assert.deepStrictEqual([Pro.SRP31_SHOCKS.USD.p, Pro.SRP31_SHOCKS.USD.s, Pro.SRP31_SHOCKS.USD.l], [200, 300, 225]);
+  assert.deepStrictEqual([Pro.SRP31_SHOCKS.EUR.p, Pro.SRP31_SHOCKS.EUR.s, Pro.SRP31_SHOCKS.EUR.l], [225, 350, 200]);
+  assert.deepStrictEqual([Pro.SRP31_SHOCKS.GBP.p, Pro.SRP31_SHOCKS.GBP.s, Pro.SRP31_SHOCKS.GBP.l], [275, 425, 250]);
+  const ir = Pro.calcIRRBB({ currency: 'USD', tier1: 180 });
+  assert.strictEqual(ir.scenarios.length, 6);
+
+  const ra = Pro.calcRAROC({ exposure: 100, ecRatioPct: 10, loanRatePct: 23, baseFtpPct: 16, liqPremPct: 2, feePct: 1, opCostPct: 1.5, pdPct: 2.5, lgdPct: 40, taxPct: 25, hurdlePct: 25 });
+  assert.strictEqual(ra.rarocPct, 39.75);
+  assert.strictEqual(ra.eva, 1.48); // round(1.475, 2) = 1.48
+
+  const par = Pro.calcBondAndMarketRisk({ face: 1000, couponPct: 20, price: 1000, years: 3, freq: 2, portfolioValue: 1000, dailyVolPct: 1.0, horizonDays: 1 });
+  assert.ok(Math.abs(par.ytmPct - 20) < 0.05, 'Par bond YTM must equal coupon rate');
+  assert.ok(Math.abs(par.esMult975 - 2.3378) < 0.001);
+});
+
+test('ProBankingCalc Altman/Beneish, Benford/AML, MRM, ISO 20022 SR2026 & UCP600/URDG758', () => {
+  const cf = Pro.calcCorporateForensics({ ca:420, cl:230, ta:950, re:160, ebit:145, equity:380, tl:570, sales:1100, salesPrev:850, ar:210, arPrev:120, cogs:720, cogsPrev:530, inv:130, ap:95, ni:105, cfo:25, ppe:360, ppePrev:340, caPrev:320, clPrev:180, taPrev:780, dep:30, depPrev:32, sga:110, sgaPrev:85, ltd:240, ltdPrev:190 });
+  assert.strictEqual(Math.round((cf.altman.zEM - cf.altman.zNonMfg) * 100) / 100, 3.25);
+  assert.strictEqual(cf.beneish.suspicious, true);
+
+  const bf = Pro.calcBenford('۹۸۵۰۰۰۰۰, 97200000, 99100000, 96800000, 95400000, 98900000, 99500000, 97800000, 96200000, 98100000, 99000000, 98000000, 97500000, 96000000, 95500000, 98300000, 97100000, 99200000, 98400000, 97600000, 96500000, 95800000, 98700000, 97300000, 99300000, 98200000, 97900000, 96600000, 95900000, 98600000', 100000000);
+  assert.strictEqual(bf.n, 30);
+  assert.strictEqual(bf.structuringHits, 30);
+  assert.ok(bf.chi2Reject);
+  assert.ok(Pro.calcAMLRisk({ customer: 4, geography: 4, product: 4, channel: 4, isPEP: true, sanctionHit: true }).score >= 75);
+
+  const mrm = Pro.calcModelMonitoring([
+    { band:'B1', expPct:20, actPct:12, predPD:0.8, obsDR:1.0 },
+    { band:'B2', expPct:30, actPct:22, predPD:2.0, obsDR:2.4 },
+    { band:'B3', expPct:30, actPct:36, predPD:6.0, obsDR:6.8 },
+    { band:'B4', expPct:20, actPct:30, predPD:18.0, obsDR:20.0 }
+  ]);
+  assert.ok(mrm.psi > 0 && mrm.ks > 0 && mrm.gini > 0 && mrm.brierScore > 0);
+
+  assert.strictEqual(Pro.validateIBAN('DE89370400440532013000').valid, true);
+  assert.strictEqual(Pro.validateIBAN('DE89370400440532013001').valid, false);
+  assert.strictEqual(Pro.validateLEI('5493006MHB84DD0ZWV18').valid, true);
+  assert.strictEqual(Pro.validateBIC('DEUTDEFFXXX').valid, true);
+  assert.strictEqual(Pro.validateLuhn('4539148803436467').valid, true);
+
+  const badIso = Pro.buildPacs008({ rail:'CBPR+', chrgBr:'SLEV', dbtrBIC:'DEUTDEFFXXX', cdtrBIC:'BNPAFRPPXXX', dbtrTown:'', dbtrCountry:'', cdtrTown:'Paris', cdtrCountry:'FR' });
+  assert.strictEqual(badIso.valid, false);
+  const okIso = Pro.buildPacs008({ rail:'CBPR+', chrgBr:'SHAR', dbtrBIC:'DEUTDEFFXXX', cdtrBIC:'BNPAFRPPXXX', dbtrTown:'Frankfurt', dbtrCountry:'DE', cdtrTown:'Paris', cdtrCountry:'FR' });
+  assert.strictEqual(okIso.valid, true);
+  assert.ok(okIso.xml.includes('<TwnNm>Frankfurt</TwnNm>') && okIso.xml.includes('<UETR>'));
+
+  const tr = Pro.calcTradeDeadlines({ rule:'UCP600', weekendMode:'IR', eventDate:'2026-12-16', shipmentDate:'2026-12-05' });
+  assert.strictEqual(tr.items.length, 2);
+  assert.strictEqual(Pro.GLOBAL_OSS_BENCHMARK.length, 11);
+});
+
+// 4c. AvgCoefAdvisor v2.0 tested against REAL AVT / HAMDELI / STAFF from index.html
+test('AvgCoefAdvisor evaluates REAL Bank Shahr AVT (7 tables), HAMDELI, STAFF & clause 24 4x cap', () => {
+  const vm = require('vm');
+  const avtMatch = html.match(/const AVT=(\{[\s\S]*?\});\s*\nconst AV_NO/);
+  const hamMatch = html.match(/const HAMDELI=(\{[^;]+\});/);
+  const stfMatch = html.match(/const STAFF=(\{[\s\S]*?\n\};)/);
+  assert.ok(avtMatch && hamMatch && stfMatch, 'Could not extract AVT/HAMDELI/STAFF from index.html');
+  const sb = { console, Math, Date, Number, String, Array, Object, Set, Map, RegExp, JSON, Error, pv: k => ({avgCoefThr:10, avgCoefMax:4, morvAvg:10, lcAvgPct:5})[k] };
+  sb.window = sb; sb.globalThis = sb;
+  vm.createContext(sb);
+  vm.runInContext(`window.AVT = ${avtMatch[1]}; window.HAMDELI = ${hamMatch[1]}; window.STAFF = ${stfMatch[1]}`, sb);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'lib/avg_coef_advisor.js'), 'utf8'), sb);
+  const A = sb.AvgCoefEngine;
+
+  // Clause 24 (59251): ceiling 4x above 10bn
+  assert.strictEqual(A.applyCapRule(1, 6, 10, 4).cap, 6);
+  assert.strictEqual(A.applyCapRule(2, 6, 10, 4).cap, 10);
+  assert.strictEqual(A.applyCapRule(2, 6, 10, 4).capped, true);
+  assert.strictEqual(A.applyCapRule(4, 6, 10, 4).cap, 16);
+  assert.strictEqual(A.applyCapRule(4, 6, 10, 4).effCoef, 4);
+  assert.strictEqual(A.calcNeedAvg(6, 6, 10, 4), 1);
+  assert.strictEqual(A.calcNeedAvg(16, 6, 10, 4), 4);
+
+  // Exact annuity EAR check: 23% nominal monthly -> ~25.59% EAR when k=0, higher when k=3 buildUp
+  const cf0 = A.buildOptionCashFlows({ kind:'inst', n:12, k:0, ratePct:23, depRate:0, oppRate:20, loan:100, avgUsed:0, buildUp:false });
+  assert.ok(Math.abs(cf0.allInEAR - 25.59) < 0.25, 'Expected EAR ~25.59%, got ' + cf0.allInEAR);
+  const cf3 = A.buildOptionCashFlows({ kind:'inst', n:12, k:3, ratePct:23, depRate:0, oppRate:20, loan:100, avgUsed:100, buildUp:true });
+  assert.ok(cf3.allInEAR > cf0.allInEAR && cf3.oppCost > 0, 'Build-up holding must raise economic cost');
+
+  // Full grid evaluation across all 7 real tables + Hamdeli
+  const ev = A.evaluateAllOptions({ avgAmt:25, targetLoan:60, maxK:6, oppRate:20, buildUp:true, ptype:'legal', sector:'production' });
+  assert.ok(ev.totalEvaluated > 200, 'Expected >200 combos evaluated, got ' + ev.totalEvaluated);
+  assert.strictEqual(ev.winners.length, 3);
+  assert.strictEqual(new Set(ev.winners.map(w => w.opt.code)).size, 3, 'Winners must be 3 distinct strategies');
+
+  // Municipality excludes Hamdeli
+  const evMuni = A.evaluateAllOptions({ avgAmt:25, targetLoan:40, maxK:6, ptype:'legal', sector:'muni' });
+  assert.ok(!evMuni.all.some(x => x.kind === 'ham'), 'Municipality must exclude Hamdeli');
+
+  // Impossible target triggers rescue guidance
+  const evBad = A.evaluateAllOptions({ avgAmt:1, targetLoan:200, maxK:3, maxInstallment:1 });
+  assert.strictEqual(evBad.exactMatch, false);
+  assert.ok(evBad.rescue.length > 0);
+
+  // Compare strategies: st5 strictly beats cur on both interest & opportunity cost
+  const cmp = A.compareDepositStrategies({ loanAmt:20, term:12, k:3, oppRate:20, buildUp:true });
+  const cCur = cmp.strategies.find(s => s.id === 'cur');
+  const cSt5 = cmp.strategies.find(s => s.id === 'st5');
+  assert.ok(cCur && cSt5 && cSt5.econCost < cCur.econCost, 'st5 must strictly beat cur');
+
+  // Build-up simulator unlocks deterministically
+  const sim = A.simulateBuildUp({ curBal:10, monthlyAdd:6, targetLoan:30, kind:'inst', dep:'st5', term:12, k:3, horizon:18 });
+  assert.ok(sim.ok && sim.unlockMonth >= 3 && sim.unlockMonth <= 18);
+
+  // Split-deposit bundle: exact conservation (no double-counting!) & official 882343 committee benchmark
+  const bnd = A.buildBundleStrategy({ totalAvg:25, mainLoan:30, dep:'st5', k:3, term:12, sales:300, payroll:100, staffLvl:2, staffDigi:true, ptype:'legal', sector:'production', cheques:[{amt:10,days:60},{amt:8,days:90}] });
+  assert.ok(Math.abs((bnd.mainUsedAvg + bnd.deinUsedAvg + bnd.freeAvg) - 25) < 0.05, 'No double-counting invariant');
+  assert.strictEqual(bnd.staffFromPayroll.mr18_36, 18); // circular 882343 official example: 100bn DigiShahr committee = 18bn!
+  assert.ok(bnd.nonConsuming.some(x => x.val === 'فعال ✓'));
+
+  // Compliance checks & Advisory pitch
+  const cm = A.checkCompliance({ avgAmt:0, targetLoan:120, k:3, dep:'fx', ptype:'legal', sector:'production', nomCoef:6 });
+  assert.ok(cm.issues.length >= 4);
+  const pt = A.buildAdvisoryPitch({ custName:'شرکت تست', avgAmt:25, targetLoan:60, evalRes:ev });
+  assert.ok(pt.whatsapp.includes('شرکت تست') && pt.memo.includes('۵۹۲۵۱') && pt.objections.length === 6);
+});
+
+// 4d. ScenarioBuilder Engine tested against REAL AVT, HAMDELI, STAFF, AvgCoefEngine & ProBankingCalc
+test('ScenarioEngine evaluates 4 presets, 23 services, hard blocks, muni exclusions, optimize_all & valid SVG', () => {
+  const vm = require('vm');
+  const avtMatch = html.match(/const AVT=(\{[\s\S]*?\});\s*\nconst AV_NO/);
+  const hamMatch = html.match(/const HAMDELI=(\{[^;]+\});/);
+  const stfMatch = html.match(/const STAFF=(\{[\s\S]*?\n\};)/);
+  const sb = { console, Math, Date, Number, String, Array, Object, Set, Map, RegExp, JSON, Error, pv: k => ({avgCoefThr:10, avgCoefMax:4, morvAvg:10, lcAvgPct:5})[k] };
+  sb.window = sb; sb.globalThis = sb;
+  vm.createContext(sb);
+  vm.runInContext(`window.AVT = ${avtMatch[1]}; window.HAMDELI = ${hamMatch[1]}; window.STAFF = ${stfMatch[1]}`, sb);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'lib/pro_banking_calc.js'), 'utf8'), sb);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'lib/avg_coef_advisor.js'), 'utf8'), sb);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'lib/scenario_builder.js'), 'utf8'), sb);
+  const SE = sb.ScenarioEngine;
+
+  assert.strictEqual(SE.TREE_CATS.length, 4);
+  assert.strictEqual(SE.CATALOG.length, 23);
+  assert.strictEqual(Object.keys(SE.PRESETS).length, 4);
+
+  // Evaluate all 4 presets cleanly with Basel/RAROC snapshot
+  for (const [k, pr] of Object.entries(SE.PRESETS)) {
+    const ev = SE.evaluateScenario({ ...pr, custName: pr.name });
+    assert.ok(ev.nodes.length === pr.nodes.length, `node count mismatch on ${k}`);
+    assert.ok(ev.edges.length === pr.nodes.length, `edge count mismatch on ${k}`);
+    assert.ok(ev.totals.all > 0 && ev.health >= 5 && ev.health <= 100);
+    assert.ok(ev.proSnap && ev.proSnap.rwa > 0 && Number.isFinite(ev.proSnap.raroc), `missing proSnap on ${k}`);
+    const svg = SE.buildFlowSVG({ ...ev, custName: pr.name }, ev.nodes[0].uid, true);
+    assert.ok(svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg"') && svg.endsWith('</svg>'));
+    assert.ok(!svg.includes('undefined') && !svg.includes('NaN'), `SVG contains undefined/NaN on ${k}`);
+  }
+
+  // Hard block: bounced cheque blocks credit/commitment services while allowing deposits
+  const blk = JSON.parse(JSON.stringify(SE.PRESETS.corp_prod));
+  blk.profile.bounced = true;
+  blk.nodes.push({ id:'dep_st5', amt:0, term:12 }, { id:'dep_cur', amt:0, term:12 });
+  const evBlk = SE.evaluateScenario(blk);
+  assert.strictEqual(evBlk.blockAll, true);
+  assert.ok(evBlk.health <= 20);
+  assert.strictEqual(evBlk.nodes.find(n => n.uid === 'wc').status, 'red');
+  assert.strictEqual(evBlk.nodes.find(n => n.uid === 'dep_st5').status, 'ok');
+  assert.strictEqual(evBlk.nodes.find(n => n.uid === 'dep_cur').status, 'warn');
+
+  // Municipality excludes Hamdeli, Morvarid & staff_pay
+  const muni = JSON.parse(JSON.stringify(SE.PRESETS.muni_case));
+  muni.nodes.push({ id:'hamdeli', amt:2, term:12 }, { id:'morvarid', amt:0, term:12 }, { id:'staff_pay', amt:0, term:36 });
+  const evMuni = SE.evaluateScenario(muni);
+  for (const id of ['hamdeli', 'morvarid', 'staff_pay']) {
+    assert.strictEqual(evMuni.nodes.find(n => n.uid === id).status, 'red', `muni must block ${id}`);
+  }
+
+  // FX return 60-69% blocks rial facilities
+  const fx = JSON.parse(JSON.stringify(SE.PRESETS.corp_prod));
+  fx.profile.fx = '60';
+  assert.strictEqual(SE.evaluateScenario(fx).nodes.find(n => n.uid === 'wc').badge, 'منع ارزی');
+
+  // Real customer with corp_prod-like optimization: legal corp on cur gets st5, gam, barat, staff_pay
+  const optSrc = JSON.parse(JSON.stringify(SE.PRESETS.corp_prod));
+  optSrc.profile.avgDep = 'cur';
+  optSrc.profile.avgAmt = 6;
+  optSrc.nodes = [{ id:'wc', amt:40, term:12 }];
+  const evBefore = SE.evaluateScenario(optSrc);
+  const optAfter = SE.applyFix(optSrc, 'optimize_all');
+  const evAfter = SE.evaluateScenario(optAfter);
+  assert.strictEqual(optAfter.profile.avgDep, 'st5');
+  assert.ok(optAfter.profile.avgAmt >= 10);
+  assert.ok(optAfter.nodes.some(n => n.id === 'gam'));
+  assert.ok(optAfter.nodes.some(n => n.id === 'barat'));
+  assert.ok(optAfter.nodes.some(n => n.id === 'staff_pay'));
+  assert.ok(evAfter.totals.all >= evBefore.totals.all);
+});
+
+// 5. HTTP 200 smoke test against running preview server (port 18976)
+function httpHead(p){
+  return new Promise((resolve, reject) => {
+    const req = http.request({ host: '127.0.0.1', port: 18976, path: p, method: 'GET' }, res => {
+      res.resume();
+      res.on('end', () => resolve({ path: p, status: res.statusCode, type: res.headers['content-type'] || '' }));
+    });
+    req.on('error', reject);
+    req.setTimeout(5000, () => req.destroy(new Error('timeout')));
+    req.end();
+  });
+}
+
+(async () => {
+  const files = [
+    '/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/sw.js',
+    '/lib/pdf.min.js', '/lib/pdf.worker.min.js', '/lib/ocr-core.js', '/lib/ocr-fas.js',
+    '/lib/wllama/runtime.js', '/lib/wllama/single.wasm', '/lib/wllama/multi.wasm',
+    '/lib/openchat.js', '/lib/banking_terms.js', '/lib/banking_integration.js',
+    '/lib/customer_advisor.js', '/lib/banking_encyclopedia.js', '/lib/workbench.js',
+    '/lib/unified_shell.js', '/lib/fa_norm.js', '/lib/banking_taxonomy_v2.js',
+    '/lib/banking_knowledge_base.js', '/lib/banking_engine_ui.js',
+    '/lib/pro_banking_calc.js', '/lib/pro_banking_ui.js', '/lib/avg_coef_advisor.js',
+    '/lib/suite_hub.js', '/lib/scenario_builder.js'
+  ];
+  let ok = 0;
+  for (const f of files) {
+    const r = await httpHead(f);
+    assert.strictEqual(r.status, 200, `HTTP ${r.status} for ${f}`);
+    ok++;
+  }
+  console.log(`PASS: HTTP 200 check (${ok}/${files.length} resources)`);
+  console.log(`\nALL TESTS PASSED (${passed + 1}/${passed + 1}).`);
+})().catch(err => {
+  console.error('FAIL:', err.message);
+  process.exit(1);
+});

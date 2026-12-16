@@ -170,10 +170,10 @@ test('BankingKB.importUpdatePack updates sources & logs without mutating baselin
   KB.UPDATE_LOG.shift();
 });
 
-test('sw.js bumps cache to v11 and precaches all 9 new lib modules', () => {
+test('sw.js bumps cache to v12 and precaches all 10 new lib modules', () => {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('shahr-pc-unified-v11'));
-  for (const f of ['fa_norm.js','banking_taxonomy_v2.js','banking_knowledge_base.js','banking_engine_ui.js','pro_banking_calc.js','pro_banking_ui.js','avg_coef_advisor.js','suite_hub.js','scenario_builder.js']) {
+  assert.ok(sw.includes('shahr-pc-unified-v12'));
+  for (const f of ['fa_norm.js','banking_taxonomy_v2.js','banking_knowledge_base.js','banking_engine_ui.js','pro_banking_calc.js','pro_banking_ui.js','avg_coef_advisor.js','suite_hub.js','scenario_ai.js','scenario_builder.js']) {
     assert.ok(sw.includes('./lib/' + f), 'sw.js missing ' + f);
     assert.ok(html.includes('src="lib/' + f + '"'), 'index.html missing ' + f);
   }
@@ -364,7 +364,7 @@ test('ScenarioEngine evaluates 4 presets, 23 services, hard blocks, muni exclusi
     const fontSizes = [...svg.matchAll(/font-size="([\d.]+)"/g)].map(m => +m[1]);
     assert.ok(Math.min(...fontSizes) >= 8.0, `font size too small (${Math.min(...fontSizes)}) on ${k}`);
   }
-  assert.strictEqual(SE.version, '2.1.0');
+  assert.strictEqual(SE.version, '3.0.0');
   assert.strictEqual(SE.SVG_W, 1140);
   assert.strictEqual(SE.LAYOUT_MODES.length, 4);
   assert.strictEqual(SE.EDGE_STYLES.length, 3);
@@ -457,6 +457,57 @@ test('ScenarioEngine evaluates 4 presets, 23 services, hard blocks, muni exclusi
   assert.ok(evAfter.totals.all >= evBefore.totals.all);
 });
 
+test('ScenarioAI v1.0.0 runs NLU, Copilot+KB, 3 strategies, goal optimizer, stress test, approval+ECL, radar & Q&A', () => {
+  const SE = require(path.join(ROOT, 'lib/scenario_builder.js'));
+  const SAI = require(path.join(ROOT, 'lib/scenario_ai.js'));
+  assert.strictEqual(SAI.version, '1.0.0');
+
+  const parsed = SAI.parseNaturalCommand('شرکت تولیدی با معدل 30 میلیارد، فروش 250 میلیارد، حقوق 60 میلیارد، چک برگشتی ندارد — بهترین سبد را بساز و چیدمان را شعاعی کن', SE.PRESETS.corp_prod);
+  assert.strictEqual(parsed.profilePatch.ptype, 'legal');
+  assert.strictEqual(parsed.profilePatch.sector, 'production');
+  assert.strictEqual(parsed.profilePatch.avgAmt, 30);
+  assert.strictEqual(parsed.profilePatch.sales, 250);
+  assert.strictEqual(parsed.profilePatch.payroll, 60);
+  assert.strictEqual(parsed.profilePatch.bounced, false);
+  assert.strictEqual(parsed.layoutMode, 'radial');
+  assert.ok(parsed.actions.includes('build_optimal'));
+
+  const ev0 = SE.evaluateScenario(SE.PRESETS.corp_prod);
+  const cp1 = SAI.copilotRespond('۵۰ میلیارد سرمایه در گردش می‌خواهم چقدر معدل لازم است؟', SE.PRESETS.corp_prod, ev0);
+  assert.ok(cp1.reply.includes('معدل') && cp1.actions.some(a => a.kind === 'apply_state'));
+
+  const cp2 = SAI.copilotRespond('تبصره ۱ ماده ۱۸۶ و بند ۲۴ بخشنامه ۵۹۲۵۱', SE.PRESETS.corp_prod, ev0);
+  assert.ok(cp2.reply.length > 20);
+
+  const strats = SAI.synthesizeStrategies(SE.PRESETS.corp_prod.profile, SE.PRESETS.corp_prod);
+  assert.strictEqual(strats.length, 3);
+  assert.ok(strats[0].id === 'conservative' && strats[1].id === 'balanced' && strats[2].id === 'growth');
+  assert.ok(strats[2].ev.totals.all >= strats[0].ev.totals.all);
+
+  for (const g of ['max_health', 'max_cash', 'min_opp', 'max_raroc']) {
+    const opt = SAI.optimizeForGoal(SE.PRESETS.corp_prod, g);
+    assert.ok(opt && opt.best && opt.best.ev && Number.isFinite(opt.best.score));
+  }
+
+  const stress = SAI.runStressTest(SE.PRESETS.corp_prod);
+  assert.strictEqual(stress.results.length, 5);
+  assert.ok(stress.resilienceScore >= 5 && stress.resilienceScore <= 100);
+  assert.ok(stress.results.find(r => r.id === 'bounce').survived === false);
+
+  const appr = SAI.scoreApproval(ev0);
+  assert.ok(appr.score >= 4 && appr.score <= 98 && appr.factors.length >= 5);
+  assert.ok(appr.eclSnap && appr.eclSnap.totalECL >= 0 && [1,2,3].includes(appr.eclSnap.stage));
+
+  const an = SAI.detectAnomalies(ev0);
+  assert.strictEqual(an.radar.length, 6);
+  const rSvg = SAI.buildRadarSVG(an.radar, 250);
+  const sSvg = SAI.buildStressBarSVG(stress);
+  assert.ok(rSvg.includes('direction:ltr') && !rSvg.includes('NaN') && sSvg.includes('direction:ltr') && !sSvg.includes('NaN'));
+
+  const qas = SAI.buildCommitteeQA(ev0);
+  assert.ok(qas.length >= 3 && qas.every(q => q.q.length > 10 && q.a.length > 20));
+});
+
 // 5. HTTP 200 smoke test against running preview server (port 18976)
 function httpHead(p){
   return new Promise((resolve, reject) => {
@@ -480,7 +531,7 @@ function httpHead(p){
     '/lib/unified_shell.js', '/lib/fa_norm.js', '/lib/banking_taxonomy_v2.js',
     '/lib/banking_knowledge_base.js', '/lib/banking_engine_ui.js',
     '/lib/pro_banking_calc.js', '/lib/pro_banking_ui.js', '/lib/avg_coef_advisor.js',
-    '/lib/suite_hub.js', '/lib/scenario_builder.js'
+    '/lib/suite_hub.js', '/lib/scenario_ai.js', '/lib/scenario_builder.js'
   ];
   let ok = 0;
   for (const f of files) {

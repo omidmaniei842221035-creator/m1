@@ -170,9 +170,9 @@ test('BankingKB.importUpdatePack updates sources & logs without mutating baselin
   KB.UPDATE_LOG.shift();
 });
 
-test('sw.js bumps cache to v10 and precaches all 9 new lib modules', () => {
+test('sw.js bumps cache to v11 and precaches all 9 new lib modules', () => {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('shahr-pc-unified-v10'));
+  assert.ok(sw.includes('shahr-pc-unified-v11'));
   for (const f of ['fa_norm.js','banking_taxonomy_v2.js','banking_knowledge_base.js','banking_engine_ui.js','pro_banking_calc.js','pro_banking_ui.js','avg_coef_advisor.js','suite_hub.js','scenario_builder.js']) {
     assert.ok(sw.includes('./lib/' + f), 'sw.js missing ' + f);
     assert.ok(html.includes('src="lib/' + f + '"'), 'index.html missing ' + f);
@@ -359,33 +359,49 @@ test('ScenarioEngine evaluates 4 presets, 23 services, hard blocks, muni exclusi
     const svg = SE.buildFlowSVG({ ...ev, custName: pr.name }, ev.nodes[0].uid, true);
     assert.ok(svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg"') && svg.endsWith('</svg>'));
     assert.ok(!svg.includes('undefined') && !svg.includes('NaN'), `SVG contains undefined/NaN on ${k}`);
-    assert.ok(svg.includes('viewBox="0 0 1320 '), `expected redesigned 1320 width on ${k}`);
-    assert.ok(svg.includes('id="scArrAvg"') && svg.includes('id="scSh"') && svg.includes('راهنمای خطوط ارتباطی و وضعیت‌ها'), `missing markers/shadow/legend on ${k}`);
+    assert.ok(svg.includes('viewBox="0 0 1140 '), `expected compact 1140 width on ${k}`);
+    assert.ok(svg.includes('id="scArrAvg"') && svg.includes('id="scSh"') && svg.includes('راهنمای خطوط و وضعیت‌ها'), `missing markers/shadow/legend on ${k}`);
     const fontSizes = [...svg.matchAll(/font-size="([\d.]+)"/g)].map(m => +m[1]);
-    assert.ok(Math.min(...fontSizes) >= 9.4, `font size too small (${Math.min(...fontSizes)}) on ${k}`);
+    assert.ok(Math.min(...fontSizes) >= 8.0, `font size too small (${Math.min(...fontSizes)}) on ${k}`);
   }
-  assert.strictEqual(SE.version, '2.0.0');
-  assert.strictEqual(SE.SVG_W, 1320);
+  assert.strictEqual(SE.version, '2.1.0');
+  assert.strictEqual(SE.SVG_W, 1140);
   assert.strictEqual(SE.LAYOUT_MODES.length, 4);
   assert.strictEqual(SE.EDGE_STYLES.length, 3);
-  // Check all 4 layout modes x 3 edge styles produce clean SVG with zero NaN/undefined
+  // Check all 4 layout modes x 3 edge styles produce clean LTR-anchored SVG with clipPaths and zero NaN/undefined
   const cpEv = SE.evaluateScenario({ ...SE.PRESETS.corp_prod, custName: 'شرکت تولیدی افق & آزمایش' });
   for (const lm of SE.LAYOUT_MODES) {
+    // Assert zero overlapping card boxes in default layout across ALL presets!
+    for (const pk of Object.keys(SE.PRESETS)) {
+      const evP = SE.evaluateScenario(SE.PRESETS[pk]);
+      const L = SE.computeLayout(evP, lm.id, {});
+      const boxes = [L.custPos, ...Object.values(L.srcPos), ...Object.values(L.svcPos), ...L.outPos];
+      for (let i = 0; i < boxes.length; i++) {
+        for (let j = i + 1; j < boxes.length; j++) {
+          const a = boxes[i], b = boxes[j];
+          const overlapX = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+          const overlapY = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+          assert.ok(!(overlapX > 2 && overlapY > 2), `Card overlap in ${pk}/${lm.id}: ${a.dkey} vs ${b.dkey} (${overlapX}x${overlapY})`);
+        }
+      }
+    }
     for (const es of SE.EDGE_STYLES) {
       const s = SE.buildFlowSVG(cpEv, null, true, '', { layoutMode: lm.id, edgeStyle: es.id });
       assert.ok(s.startsWith('<svg xmlns="http://www.w3.org/2000/svg"') && s.endsWith('</svg>'));
+      assert.ok(!s.includes('direction:rtl'), `SVG must NOT use direction:rtl (breaks text-anchor="end" in Chromium/Firefox) in ${lm.id}/${es.id}`);
+      assert.ok(s.includes('direction:ltr') && s.includes('id="scCl_cust"') && s.includes('id="scCl_hdr"'), `Missing LTR anchor or clipPaths in ${lm.id}/${es.id}`);
       assert.ok(!s.includes('undefined') && !s.includes('NaN'), `NaN/undefined in ${lm.id}/${es.id}`);
     }
   }
   // Check manual drag offset dynamically expands export viewBox (no clipping)
   const draggedSvg = SE.buildFlowSVG(cpEv, null, true, '', { layoutMode:'flow', edgeStyle:'ortho', manualOffsets:{ cust:{ dx:220, dy:-60 }, 'svc:wc':{ dx:-120, dy:80 } } });
   const vbDrag = draggedSvg.match(/viewBox="(-?[\d.]+) (-?[\d.]+) ([\d.]+) ([\d.]+)"/);
-  assert.ok(vbDrag && +vbDrag[3] > 1400, 'Dragged card must expand export viewBox width');
+  assert.ok(vbDrag && +vbDrag[3] > 1250, 'Dragged card must expand export viewBox width');
   // Check anti-collision spacing of Corridor B edge label pills on 7-node corp_prod preset
   const cpSvg = SE.buildFlowSVG(cpEv, null, true);
   const pillYs = [...cpSvg.matchAll(/<g filter="url\(#scShPill\)">\s*<rect x="[^"]+" y="([\d.]+)"/g)].map(m => +m[1]).sort((a,b) => a-b);
   assert.ok(pillYs.length >= 5, 'expected >=5 edge label pills');
-  for (let i = 1; i < pillYs.length; i++) assert.ok(pillYs[i] - pillYs[i-1] >= 22, `overlapping edge labels: ${pillYs[i-1]} vs ${pillYs[i]}`);
+  for (let i = 1; i < pillYs.length; i++) assert.ok(pillYs[i] - pillYs[i-1] >= 20, `overlapping edge labels: ${pillYs[i-1]} vs ${pillYs[i]}`);
 
   // Check advisory tools: buildOptimalBundle, solveTargetDeposit, pitch, checklist & compareScenarios
   const optNodes = SE.buildOptimalBundle(SE.PRESETS.corp_prod.profile);

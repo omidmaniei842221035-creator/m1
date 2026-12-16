@@ -1,4 +1,4 @@
-const C='shahr-pc-unified-v8';
+const C='shahr-pc-unified-v9';
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['./','./index.html','./manifest.webmanifest','./icon.svg','./lib/pdf.min.js','./lib/pdf.worker.min.js','./lib/ocr-core.js','./lib/ocr-fas.js','./lib/wllama/runtime.js','./lib/openchat.js','./lib/banking_terms.js','./lib/banking_integration.js','./lib/customer_advisor.js','./lib/banking_encyclopedia.js','./lib/workbench.js','./lib/unified_shell.js','./lib/fa_norm.js','./lib/banking_taxonomy_v2.js','./lib/banking_knowledge_base.js','./lib/banking_engine_ui.js','./lib/pro_banking_calc.js','./lib/pro_banking_ui.js','./lib/avg_coef_advisor.js','./lib/suite_hub.js','./lib/scenario_builder.js'])));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))));self.clients.claim()});
 self.addEventListener('fetch',e=>{

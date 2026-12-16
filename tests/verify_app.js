@@ -170,9 +170,9 @@ test('BankingKB.importUpdatePack updates sources & logs without mutating baselin
   KB.UPDATE_LOG.shift();
 });
 
-test('sw.js bumps cache to v8 and precaches all 9 new lib modules', () => {
+test('sw.js bumps cache to v9 and precaches all 9 new lib modules', () => {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('shahr-pc-unified-v8'));
+  assert.ok(sw.includes('shahr-pc-unified-v9'));
   for (const f of ['fa_norm.js','banking_taxonomy_v2.js','banking_knowledge_base.js','banking_engine_ui.js','pro_banking_calc.js','pro_banking_ui.js','avg_coef_advisor.js','suite_hub.js','scenario_builder.js']) {
     assert.ok(sw.includes('./lib/' + f), 'sw.js missing ' + f);
     assert.ok(html.includes('src="lib/' + f + '"'), 'index.html missing ' + f);
@@ -359,7 +359,19 @@ test('ScenarioEngine evaluates 4 presets, 23 services, hard blocks, muni exclusi
     const svg = SE.buildFlowSVG({ ...ev, custName: pr.name }, ev.nodes[0].uid, true);
     assert.ok(svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg"') && svg.endsWith('</svg>'));
     assert.ok(!svg.includes('undefined') && !svg.includes('NaN'), `SVG contains undefined/NaN on ${k}`);
+    assert.ok(svg.includes('viewBox="0 0 1320 '), `expected redesigned 1320 width on ${k}`);
+    assert.ok(svg.includes('id="scArrAvg"') && svg.includes('id="scSh"') && svg.includes('راهنمای خطوط ارتباطی و وضعیت‌ها'), `missing markers/shadow/legend on ${k}`);
+    const fontSizes = [...svg.matchAll(/font-size="([\d.]+)"/g)].map(m => +m[1]);
+    assert.ok(Math.min(...fontSizes) >= 9.4, `font size too small (${Math.min(...fontSizes)}) on ${k}`);
   }
+  assert.strictEqual(SE.version, '1.1.0');
+  assert.strictEqual(SE.SVG_W, 1320);
+  // Check anti-collision spacing of Corridor B edge label pills on 7-node corp_prod preset
+  const cpEv = SE.evaluateScenario({ ...SE.PRESETS.corp_prod, custName: 'شرکت تولیدی افق & آزمایش' });
+  const cpSvg = SE.buildFlowSVG({ ...cpEv, custName: 'شرکت تولیدی افق & آزمایش' }, null, true);
+  const pillYs = [...cpSvg.matchAll(/<g filter="url\(#scShPill\)">\s*<rect x="[^"]+" y="([\d.]+)"/g)].map(m => +m[1]).sort((a,b) => a-b);
+  assert.ok(pillYs.length >= 5, 'expected >=5 edge label pills');
+  for (let i = 1; i < pillYs.length; i++) assert.ok(pillYs[i] - pillYs[i-1] >= 22, `overlapping edge labels: ${pillYs[i-1]} vs ${pillYs[i]}`);
 
   // Hard block: bounced cheque blocks credit/commitment services while allowing deposits
   const blk = JSON.parse(JSON.stringify(SE.PRESETS.corp_prod));

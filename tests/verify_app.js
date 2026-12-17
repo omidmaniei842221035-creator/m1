@@ -170,10 +170,10 @@ test('BankingKB.importUpdatePack updates sources & logs without mutating baselin
   KB.UPDATE_LOG.shift();
 });
 
-test('sw.js bumps cache to v14 and precaches all 12 new lib modules', () => {
+test('sw.js bumps cache to v15 and precaches all 13 new lib modules', () => {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('shahr-pc-unified-v14'));
-  for (const f of ['fa_norm.js','banking_taxonomy_v2.js','banking_knowledge_base.js','banking_engine_ui.js','pro_banking_calc.js','pro_banking_ui.js','avg_coef_advisor.js','suite_hub.js','scenario_ai.js','scenario_builder.js','circular_architect.js','circular_ai.js']) {
+  assert.ok(sw.includes('shahr-pc-unified-v15'));
+  for (const f of ['fa_norm.js','banking_taxonomy_v2.js','banking_knowledge_base.js','banking_engine_ui.js','pro_banking_calc.js','pro_banking_ui.js','avg_coef_advisor.js','suite_hub.js','scenario_ai.js','scenario_builder.js','circular_architect.js','circular_ai.js','circular_cof_econ.js']) {
     assert.ok(sw.includes('./lib/' + f), 'sw.js missing ' + f);
     assert.ok(html.includes('src="lib/' + f + '"'), 'index.html missing ' + f);
   }
@@ -636,6 +636,64 @@ test('CircularAI v1.0.0 verifies Persian NLP, goal solver, genetic evo, Monte Ca
   assert.ok(memo.includes('Executive Memo') && memo.includes('VaR 95%'));
 });
 
+test('CircularCoFEcon v1.0.0 verifies global CoF, Nelson-Siegel FTP, NMD, CAPM/WACC, RBP, LCR/NSFR, PW/Fisher, MACRS, EMV, 7x7 & 4 SVGs', () => {
+  const CE = require(path.join(ROOT, 'lib/circular_architect.js'));
+  const CF = require(path.join(ROOT, 'lib/circular_cof_econ.js'));
+  assert.strictEqual(CF.version, '1.0.0');
+
+  // 1. Bank Cost of Funds + RRR Gross-Up + Waterfall & Donut SVGs
+  const cof = CF.calcBankCostOfFunds();
+  assert.strictEqual(cof.rows.length, 7);
+  assert.ok(cof.blendedCoF > cof.avgNominalRate && cof.afterTaxWacc < cof.preTaxWacc && cof.marginalAllInFTP > cof.avgDebtCoF);
+  const wfSvg = CF.buildCoFWaterfallSVG(cof);
+  const dnSvg = CF.buildCoFMixDonutSVG(cof);
+  assert.ok(wfSvg.includes('direction:ltr') && !wfSvg.includes('NaN') && dnSvg.includes('direction:ltr') && !dnSvg.includes('NaN'));
+
+  // 2. Nelson-Siegel Yield Curve & 5-component Matched-Maturity FTP + SVG
+  const ftp = CF.calcMatchedMaturityFTP({ termMonths: 24 });
+  assert.strictEqual(ftp.curve.length, 9);
+  assert.ok(ftp.selected.allInFTP > ftp.selected.spotPct && ftp.selected.targetLoan > ftp.selected.breakEvenLoan);
+  const ycSvg = CF.buildYieldCurveSVG(ftp);
+  assert.ok(ycSvg.includes('direction:ltr') && !ycSvg.includes('NaN'));
+
+  // 3. Basel SRP31 NMD / CASA Core Replication Model
+  const nmd = CF.calcNMDCoreModel({ totalNMD: 1000, segment: 'retail_trans', coreSharePct: 95 });
+  assert.strictEqual(nmd.coreEffPct, 90, 'Basel retail_trans core cap must clamp at 90%');
+  assert.ok(nmd.walCoreYears > 0 && nmd.walCoreYears <= 5.01 && nmd.economicValueAdded > 0);
+
+  // 4. CAPM / WACC + Risk-Based Pricing + LCR/NSFR
+  const capm = CF.calcBankCAPM_WACC();
+  assert.ok(capm.coEPct > 24 && capm.afterTaxWACCPct < capm.preTaxWACCPct && capm.minRequiredNIMPct > 0);
+  const rbp = CF.calcRiskBasedLoanPricing({ rating: 'BB', collateral: 'estate', ftpPct: 26.5 });
+  assert.ok(rbp.targetRatePct > rbp.breakEvenRatePct && rbp.gapVsCapPct > 0 && rbp.requiredUpfrontFeePct > 0);
+  const liq = CF.calcLiquidityPricing(CE.PRESETS.classic_avg);
+  assert.ok(liq.reqHQLA > 0 && Number.isFinite(liq.nsfrRatioPct));
+
+  // 5. Engineering Economics Alternatives (PW/FW/AW/B/C/Fisher Crossover) + SVG
+  const alts = CF.compareEconAlternatives(CE.PRESETS.classic_avg, 28);
+  assert.strictEqual(alts.items.length, 3);
+  assert.ok(['A', 'B', 'C'].includes(alts.winnerPW) && ['A', 'B', 'C'].includes(alts.winnerAW));
+  const pwSvg = CF.buildPWProfileSVG(alts);
+  assert.ok(pwSvg.includes('direction:ltr') && !pwSvg.includes('NaN'));
+
+  // 6. Depreciation (SL, SYD, DDB, MACRS5) & Dual-Inflation APR/EIR Bridge
+  const dep = CF.calcDepreciationAndMACRS({ cost: 100, salvage: 10, lifeYears: 5 });
+  assert.strictEqual(dep.summary.length, 4);
+  const sl = dep.summary.find(x => x.method === 'SL');
+  const macrs = dep.summary.find(x => x.method === 'MACRS5');
+  assert.ok(Math.abs(sl.totalDepr - 90) < 0.05 && Math.abs(macrs.totalDepr - 100) < 0.05);
+  const rn = CF.calcRealVsNominalBridge(CE.PRESETS.classic_avg);
+  assert.ok(rn.eirAnnualPct > rn.nominalRatePct && rn.realSectorPct < rn.realGeneralPct);
+
+  // 7. Decision Tree EMV / EVPI / Certainty Equivalent & 7x7 Two-Way Matrix
+  const dt = CF.calcDecisionTreeEMV(CE.PRESETS.classic_avg);
+  assert.strictEqual(dt.branches.length, 3);
+  assert.ok(dt.evpi >= 0);
+  const tw = CF.calcTwoWayMatrix(CE.PRESETS.classic_avg, 'ftpRatePct', 'pdPct');
+  assert.strictEqual(tw.rows.length, 7);
+  assert.strictEqual(tw.rows[0].cells.length, 7);
+});
+
 // 5. HTTP 200 smoke test against running preview server (port 18976)
 function httpHead(p){
   return new Promise((resolve, reject) => {
@@ -659,7 +717,7 @@ function httpHead(p){
     '/lib/unified_shell.js', '/lib/fa_norm.js', '/lib/banking_taxonomy_v2.js',
     '/lib/banking_knowledge_base.js', '/lib/banking_engine_ui.js',
     '/lib/pro_banking_calc.js', '/lib/pro_banking_ui.js', '/lib/avg_coef_advisor.js',
-    '/lib/suite_hub.js', '/lib/scenario_ai.js', '/lib/scenario_builder.js', '/lib/circular_architect.js', '/lib/circular_ai.js'
+    '/lib/suite_hub.js', '/lib/scenario_ai.js', '/lib/scenario_builder.js', '/lib/circular_architect.js', '/lib/circular_ai.js', '/lib/circular_cof_econ.js'
   ];
   let ok = 0;
   for (const f of files) {

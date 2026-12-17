@@ -170,10 +170,10 @@ test('BankingKB.importUpdatePack updates sources & logs without mutating baselin
   KB.UPDATE_LOG.shift();
 });
 
-test('sw.js bumps cache to v15 and precaches all 13 new lib modules', () => {
+test('sw.js bumps cache to v16 and precaches all 14 new lib modules', () => {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('shahr-pc-unified-v15'));
-  for (const f of ['fa_norm.js','banking_taxonomy_v2.js','banking_knowledge_base.js','banking_engine_ui.js','pro_banking_calc.js','pro_banking_ui.js','avg_coef_advisor.js','suite_hub.js','scenario_ai.js','scenario_builder.js','circular_architect.js','circular_ai.js','circular_cof_econ.js']) {
+  assert.ok(sw.includes('shahr-pc-unified-v16'));
+  for (const f of ['fa_norm.js','banking_taxonomy_v2.js','banking_knowledge_base.js','banking_engine_ui.js','pro_banking_calc.js','pro_banking_ui.js','avg_coef_advisor.js','suite_hub.js','scenario_ai.js','scenario_builder.js','circular_architect.js','circular_ai.js','circular_cof_econ.js','bank_credit_intelligence.js']) {
     assert.ok(sw.includes('./lib/' + f), 'sw.js missing ' + f);
     assert.ok(html.includes('src="lib/' + f + '"'), 'index.html missing ' + f);
   }
@@ -694,6 +694,61 @@ test('CircularCoFEcon v1.0.0 verifies global CoF, Nelson-Siegel FTP, NMD, CAPM/W
   assert.strictEqual(tw.rows[0].cells.length, 7);
 });
 
+test('BankCreditIntel v1.0.0 verifies real-rate XIRR, 8 repay methods, 12 ratios + CCC, DSCR capacity, declining EL, project, stress, 20 formulas & 15-section report', () => {
+  const BCI = require(path.join(ROOT, 'lib/bank_credit_intelligence.js'));
+  assert.strictEqual(BCI.version, '1.0.0');
+
+  // Exact customer real-rate example: 1B nominal, 950M net, 36 x 40M
+  const rr = BCI.solveCustomerRealRate({ nominalPrincipal: 1000, netDisbursed: 950, months: 36, monthlyPayment: 40 });
+  assert.ok(rr.crossCheckOk && rr.effectiveEARPct > 30 && rr.monthlyIRRPct > 2.3);
+
+  // Exact XIRR (ACT/365) check
+  assert.strictEqual(BCI.calcXIRR([{ date: '2026-01-01', amount: -100 }, { date: '2027-01-01', amount: 125 }]), 25);
+
+  // Compare all 8 repayment methods
+  const cmp = BCI.compareAllRepayMethods({ principal: 1000, annualRatePct: 23, months: 36 });
+  assert.strictEqual(cmp.rows.length, 8);
+  const flatR = cmp.rows.find(r => r.method === 'flat');
+  const eqR = cmp.rows.find(r => r.method === 'equal_inst');
+  assert.ok(flatR.earPct > eqR.earPct, 'Flat rate must produce significantly higher EAR than reducing balance');
+  assert.ok(BCI.buildMethodCompareSVG(cmp).includes('direction:ltr') && !BCI.buildMethodCompareSVG(cmp).includes('NaN'));
+
+  // Exact Fisher example: 25% nominal, 30% inflation => -3.85%
+  assert.ok(Math.abs(BCI.tvmCore({ ratePct: 25 }).fisherRealPct(30) - (-3.8462)) < 0.01);
+
+  // Exact DSCR example: CFADS 12B / DS 8B = 1.50
+  const capEx = BCI.evaluateBorrowerCapacity({ cfads: 12, existingAnnualDebtService: 0, requestedLoan: 8, annualRatePct: 0, termMonths: 12 });
+  assert.ok(Math.abs(capEx.ratios.dscr - 1.5) < 0.02);
+
+  // Full borrower evaluation (12 ratios + CCC + capacity)
+  const ev = BCI.evaluateBorrowerCapacity();
+  for (const k of ['dscr','dtiPct','ltvPct','ltcPct','icr','debtToEbitda','debtToEquity','currentRatio','quickRatio','equityRatioPct','nwc','ccc']) {
+    assert.ok(ev.ratios[k] !== undefined && Number.isFinite(ev.ratios[k]), `Missing ratio ${k}`);
+  }
+  assert.ok(ev.capacity.maxLoanByCF > 0 && ev.capacity.recommendedLoan > 0);
+
+  // Exact Basel EL example: 3% * 40% * 10B = 120M (0.12B), declining balance EL < 3 * simple annual
+  const pr = BCI.priceLoanDecliningBalance({ principal: 10, months: 36, pdPct: 3, lgdPct: 40 });
+  assert.ok(Math.abs(pr.simpleAnnualEL - 0.12) < 0.001);
+  assert.ok(pr.decliningTotalEL > 0 && pr.decliningTotalEL < pr.simpleAnnualEL * 3);
+  assert.ok(BCI.buildPricingStackSVG(pr).includes('direction:ltr') && !BCI.buildPricingStackSVG(pr).includes('NaN'));
+
+  // 3-scenario project feasibility & borrower stress/MC
+  const pf = BCI.evaluateProjectFeasibility();
+  assert.strictEqual(pf.scenarios.length, 3);
+  assert.ok(pf.scenarios[0].npv > pf.scenarios[1].npv && pf.scenarios[1].npv > pf.scenarios[2].npv);
+  const st = BCI.runBorrowerStressAndMC(BCI.DEFAULT_BORROWER, { trials: 400, seed: 3030 });
+  assert.strictEqual(st.shocks.length, 5);
+  assert.ok(BCI.buildDscrStressSVG(st).includes('direction:ltr') && BCI.buildBorrowerMcSVG(st).includes('direction:ltr'));
+
+  // 20-formula encyclopedia (all independent cross-checks PASS!) & 15-section report
+  const enc = BCI.getFormulaEncyclopedia();
+  assert.strictEqual(enc.length, 20);
+  assert.ok(enc.every(f => f.check), 'All 20 formula cross-checks must pass: ' + enc.filter(f => !f.check).map(f => f.id).join(','));
+  const rep = BCI.generateCreditReport15();
+  assert.ok(rep.includes('۱۵)') && rep.includes('۱)') && rep.includes('DSCR') && rep.includes('عقود اسلامی'));
+});
+
 // 5. HTTP 200 smoke test against running preview server (port 18976)
 function httpHead(p){
   return new Promise((resolve, reject) => {
@@ -717,7 +772,7 @@ function httpHead(p){
     '/lib/unified_shell.js', '/lib/fa_norm.js', '/lib/banking_taxonomy_v2.js',
     '/lib/banking_knowledge_base.js', '/lib/banking_engine_ui.js',
     '/lib/pro_banking_calc.js', '/lib/pro_banking_ui.js', '/lib/avg_coef_advisor.js',
-    '/lib/suite_hub.js', '/lib/scenario_ai.js', '/lib/scenario_builder.js', '/lib/circular_architect.js', '/lib/circular_ai.js', '/lib/circular_cof_econ.js'
+    '/lib/suite_hub.js', '/lib/scenario_ai.js', '/lib/scenario_builder.js', '/lib/circular_architect.js', '/lib/circular_ai.js', '/lib/circular_cof_econ.js', '/lib/bank_credit_intelligence.js'
   ];
   let ok = 0;
   for (const f of files) {

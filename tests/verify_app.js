@@ -170,9 +170,9 @@ test('BankingKB.importUpdatePack updates sources & logs without mutating baselin
   KB.UPDATE_LOG.shift();
 });
 
-test('sw.js bumps cache to v17 and precaches all 15 new lib modules', () => {
+test('sw.js bumps cache to v18 and precaches all 15 new lib modules', () => {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('shahr-pc-unified-v17'));
+  assert.ok(sw.includes('shahr-pc-unified-v18'));
   for (const f of ['fa_norm.js','banking_taxonomy_v2.js','banking_knowledge_base.js','banking_engine_ui.js','pro_banking_calc.js','pro_banking_ui.js','avg_coef_advisor.js','suite_hub.js','scenario_ai.js','scenario_builder.js','circular_architect.js','circular_ai.js','circular_cof_econ.js','bank_credit_intelligence.js','circular_scenario_bridge.js']) {
     assert.ok(sw.includes('./lib/' + f), 'sw.js missing ' + f);
     assert.ok(html.includes('src="lib/' + f + '"'), 'index.html missing ' + f);
@@ -321,7 +321,7 @@ test('AvgCoefAdvisor evaluates REAL Bank Shahr AVT (7 tables), HAMDELI, STAFF & 
   const bnd = A.buildBundleStrategy({ totalAvg:25, mainLoan:30, dep:'st5', k:3, term:12, sales:300, payroll:100, staffLvl:2, staffDigi:true, ptype:'legal', sector:'production', cheques:[{amt:10,days:60},{amt:8,days:90}] });
   assert.ok(Math.abs((bnd.mainUsedAvg + bnd.deinUsedAvg + bnd.freeAvg) - 25) < 0.05, 'No double-counting invariant');
   assert.strictEqual(bnd.staffFromPayroll.mr18_36, 18); // circular 882343 official example: 100bn DigiShahr committee = 18bn!
-  assert.ok(bnd.nonConsuming.some(x => x.val === 'فعال ✓'));
+  assert.ok(bnd.nonConsuming.some(x => x.val === 'فعال'));
 
   // Compliance checks & Advisory pitch
   const cm = A.checkCompliance({ avgAmt:0, targetLoan:120, k:3, dep:'fx', ptype:'legal', sector:'production', nomCoef:6 });

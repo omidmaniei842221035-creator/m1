@@ -170,10 +170,10 @@ test('BankingKB.importUpdatePack updates sources & logs without mutating baselin
   KB.UPDATE_LOG.shift();
 });
 
-test('sw.js bumps cache to v12 and precaches all 10 new lib modules', () => {
+test('sw.js bumps cache to v14 and precaches all 12 new lib modules', () => {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('shahr-pc-unified-v12'));
-  for (const f of ['fa_norm.js','banking_taxonomy_v2.js','banking_knowledge_base.js','banking_engine_ui.js','pro_banking_calc.js','pro_banking_ui.js','avg_coef_advisor.js','suite_hub.js','scenario_ai.js','scenario_builder.js']) {
+  assert.ok(sw.includes('shahr-pc-unified-v14'));
+  for (const f of ['fa_norm.js','banking_taxonomy_v2.js','banking_knowledge_base.js','banking_engine_ui.js','pro_banking_calc.js','pro_banking_ui.js','avg_coef_advisor.js','suite_hub.js','scenario_ai.js','scenario_builder.js','circular_architect.js','circular_ai.js']) {
     assert.ok(sw.includes('./lib/' + f), 'sw.js missing ' + f);
     assert.ok(html.includes('src="lib/' + f + '"'), 'index.html missing ' + f);
   }
@@ -508,6 +508,134 @@ test('ScenarioAI v1.0.0 runs NLU, Copilot+KB, 3 strategies, goal optimizer, stre
   assert.ok(qas.length >= 3 && qas.every(q => q.q.length > 10 && q.a.length > 20));
 });
 
+test('CircularEngine v1.0.0 verifies TVM identities, Fisher, 5 presets (incl. 0x), matrix, Pareto, tornado & 4 SVGs', () => {
+  const CE = require(path.join(ROOT, 'lib/circular_architect.js'));
+  assert.strictEqual(CE.version, '1.0.0');
+
+  // Exact Engineering Economics TVM identities
+  const tf = CE.tvmFactors(12, 10, 12);
+  assert.ok(Math.abs(tf.F_P * tf.P_F - 1) < 1e-4, 'F/P * P/F must equal 1');
+  assert.ok(Math.abs(tf.P_A * tf.A_P - 1) < 1e-4, 'P/A * A/P must equal 1');
+  assert.ok(Math.abs(tf.F_A * tf.A_F - 1) < 1e-4, 'F/A * A/F must equal 1');
+  assert.ok(Math.abs(tf.P_geom - (10 / 1.12)) < 1e-3, 'Geometric gradient i==g L Hospital limit');
+  assert.ok(CE.nominalToEAR(12, 'cont') > CE.nominalToEAR(12, 12) && CE.nominalToEAR(12, 12) > 12);
+  assert.ok(Math.abs(CE.fisherRealRate(23, 35) - (-8.889)) < 0.01, 'Fisher real rate exact check');
+
+  // Simulate all 5 presets (covering 0x zero-deposit, equal_inst, grad_arith, bullet, grace period)
+  assert.strictEqual(Object.keys(CE.PRESETS).length, 5);
+  for (const [k, pr] of Object.entries(CE.PRESETS)) {
+    const sim = CE.simulateScheme(pr);
+    assert.ok(sim.sizing.L > 0, `loan sizing must be positive on ${k}`);
+    assert.ok(Number.isFinite(sim.bank.npv) && Number.isFinite(sim.bank.raroc), `finite NPV/RAROC on ${k}`);
+    assert.ok(sim.customer.score >= 5 && sim.customer.score <= 100);
+    assert.strictEqual(sim.schedule.length, sim.sizing.totalT, `schedule length mismatch on ${k}`);
+    const tl = CE.buildTimelineSVG(sim);
+    const fl = CE.buildCircularFlowSVG(sim);
+    assert.ok(tl.includes('direction:ltr') && !tl.includes('NaN') && fl.includes('direction:ltr') && !fl.includes('NaN'));
+  }
+
+  // Zero-deposit scheme check (M=0, k=0)
+  const zSim = CE.simulateScheme(CE.PRESETS.zero_dep);
+  assert.strictEqual(zSim.sizing.D, 0);
+  assert.strictEqual(zSim.sizing.L, 30);
+
+  // Reverse-solved circular multiplier table, Pareto frontier, Tornado & official draft
+  const tbl = CE.buildCircularTable(CE.PRESETS.classic_avg);
+  assert.strictEqual(tbl.rows.length, 8);
+  assert.strictEqual(tbl.rows[0].k, 0);
+  assert.strictEqual(tbl.rows[0].cells.length, 6);
+
+  const par = CE.computeParetoFrontier(CE.PRESETS.classic_avg);
+  assert.ok(par.front.length >= 2 && par.sweet);
+  const pSvg = CE.buildParetoSVG(par);
+  assert.ok(pSvg.includes('direction:ltr') && !pSvg.includes('NaN'));
+
+  const torn = CE.runTornadoSensitivity(CE.PRESETS.classic_avg);
+  assert.strictEqual(torn.items.length, 7);
+  const tSvg = CE.buildTornadoSVG(torn);
+  assert.ok(tSvg.includes('direction:ltr') && !tSvg.includes('NaN'));
+
+  const draft = CE.generateCircularDraft(CE.simulateScheme(CE.PRESETS.classic_avg), tbl);
+  assert.ok(draft.includes('SH-1405-AVT-01') && draft.includes('RAROC') && draft.includes('ماده ۱۸۶'));
+});
+
+test('CircularAI v1.0.0 verifies Persian NLP, goal solver, genetic evo, Monte Carlo, strategies, stress, audit, break-even, copilot & 4 SVGs', () => {
+  const CE = require(path.join(ROOT, 'lib/circular_architect.js'));
+  const CAI = require(path.join(ROOT, 'lib/circular_ai.js'));
+  assert.strictEqual(CAI.version, '1.0.0');
+
+  // 1. Persian NLP parser (no \b failures!)
+  const p1 = CAI.parseNaturalCircular('طرح بدون سپرده ۵۰ میلیاردی ۳۶ ماهه پلکانی تورم ۴۰ درصد با کارمزد ۳ درصد و هدف RAROC ۲۸ درصد');
+  assert.strictEqual(p1.patch.multiplier, 0);
+  assert.strictEqual(p1.patch.baseDeposit, 0);
+  assert.strictEqual(p1.patch.fixedLoanNoDep, 50);
+  assert.strictEqual(p1.patch.repayMonths, 36);
+  assert.strictEqual(p1.patch.repayMode, 'grad_arith');
+  assert.strictEqual(p1.patch.inflationPct, 40);
+  assert.strictEqual(p1.patch.feeUpfrontPct, 3);
+  assert.strictEqual(p1.patch.hurdlePct, 28);
+  assert.ok(p1.confidence >= 80);
+
+  const p2 = CAI.parseNaturalCircular('میانگین حساب ۴ برابر با رسوب ۶ ماهه، بازپرداخت ۲۴ ماه، ماندگاری ۳۰ درصد و تنفس ۳ ماهه با رعایت بند ۲۴');
+  assert.strictEqual(p2.patch.multiplier, 4);
+  assert.strictEqual(p2.patch.holdMonths, 6);
+  assert.strictEqual(p2.patch.repayMonths, 24);
+  assert.strictEqual(p2.patch.retentionDuringLoanPct, 30);
+  assert.strictEqual(p2.patch.graceMonths, 3);
+  assert.strictEqual(p2.patch.clause24Cap, true);
+
+  // 2. Goal-seeking solver across all 4 objectives
+  for (const g of ['win_win', 'max_raroc', 'max_attract', 'zero_dep_profit']) {
+    const gr = CAI.solveGoalCircular(CE.PRESETS.classic_avg, g);
+    assert.ok(gr.evaluated > 50 && gr.best && gr.alternatives.length >= 1, `goal solver failed on ${g}`);
+  }
+  const zg = CAI.solveGoalCircular(CE.PRESETS.classic_avg, 'zero_dep_profit');
+  assert.strictEqual(zg.best.params.multiplier, 0);
+
+  // 3. Seeded Genetic Evolution + Convergence SVG
+  const evo = CAI.evolveOptimalSchemes(CE.PRESETS.classic_avg, { popSize: 24, generations: 12, seed: 1405 });
+  assert.ok(evo.champion && evo.hallOfFame.length >= 2 && evo.history.length === 12);
+  assert.ok(evo.history[11].bestFit >= evo.history[0].bestFit, 'GA best fitness must be monotonic non-decreasing');
+  const evoSvg = CAI.buildConvergenceSVG(evo);
+  assert.ok(evoSvg.includes('direction:ltr') && !evoSvg.includes('NaN'));
+
+  // 4. Monte Carlo Risk Engine (VaR/CVaR) + Histogram SVG
+  const mc = CAI.runMonteCarlo(CE.PRESETS.zero_dep, { trials: 500, seed: 2026 });
+  assert.strictEqual(mc.trials, 500);
+  assert.ok(mc.cvar95RAROC <= mc.var95RAROC + 0.01, 'CVaR must be <= VaR');
+  assert.ok(mc.p5 <= mc.p50 && mc.p50 <= mc.p95);
+  assert.strictEqual(mc.bins.length, 16);
+  const mcSvg = CAI.buildMonteCarloSVG(mc);
+  assert.ok(mcSvg.includes('direction:ltr') && !mcSvg.includes('NaN'));
+
+  // 5. Strategy Comparison + Radar SVG
+  const cmp = CAI.compareStrategies(CE.PRESETS.classic_avg);
+  assert.strictEqual(cmp.items.length, 4);
+  assert.ok(cmp.winner && cmp.winner.id !== 'current');
+  const radSvg = CAI.buildStrategyRadarSVG(cmp);
+  assert.ok(radSvg.includes('direction:ltr') && !radSvg.includes('NaN'));
+
+  // 6. Macro Stress Suite + Stress Bar SVG
+  const stress = CAI.runMacroStressSuite(CE.PRESETS.classic_avg);
+  assert.strictEqual(stress.rows.length, 5);
+  assert.ok(['AAA', 'AA', 'A', 'BBB', 'Vulnerable'].includes(stress.grade));
+  const stSvg = CAI.buildStressBarSVG(stress);
+  assert.ok(stSvg.includes('direction:ltr') && !stSvg.includes('NaN'));
+
+  // 7. Compliance Audit (9 controls + Auto-Fix) & Break-Even Solver
+  const aud = CAI.auditCircularCompliance(CE.PRESETS.classic_avg);
+  assert.strictEqual(aud.checks.length, 9);
+  assert.ok(aud.score >= 0 && aud.score <= 100 && aud.breakEven.maxPD !== undefined);
+
+  // 8. Copilot, Committee Q&A & Executive Memo
+  const cop = CAI.askCircularCopilot('چرا RAROC کم است؟', CE.PRESETS.classic_avg);
+  assert.ok(cop.answer.length > 10 && cop.bullets.length >= 2);
+  const qas = CAI.buildCommitteeQA(CE.PRESETS.classic_avg);
+  assert.strictEqual(qas.length, 6);
+  const memo = CAI.buildExecutiveMemo(CE.PRESETS.classic_avg, { mc, stress });
+  assert.ok(memo.includes('Executive Memo') && memo.includes('VaR 95%'));
+});
+
 // 5. HTTP 200 smoke test against running preview server (port 18976)
 function httpHead(p){
   return new Promise((resolve, reject) => {
@@ -531,7 +659,7 @@ function httpHead(p){
     '/lib/unified_shell.js', '/lib/fa_norm.js', '/lib/banking_taxonomy_v2.js',
     '/lib/banking_knowledge_base.js', '/lib/banking_engine_ui.js',
     '/lib/pro_banking_calc.js', '/lib/pro_banking_ui.js', '/lib/avg_coef_advisor.js',
-    '/lib/suite_hub.js', '/lib/scenario_ai.js', '/lib/scenario_builder.js'
+    '/lib/suite_hub.js', '/lib/scenario_ai.js', '/lib/scenario_builder.js', '/lib/circular_architect.js', '/lib/circular_ai.js'
   ];
   let ok = 0;
   for (const f of files) {

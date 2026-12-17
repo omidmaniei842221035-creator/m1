@@ -170,10 +170,10 @@ test('BankingKB.importUpdatePack updates sources & logs without mutating baselin
   KB.UPDATE_LOG.shift();
 });
 
-test('sw.js bumps cache to v16 and precaches all 14 new lib modules', () => {
+test('sw.js bumps cache to v17 and precaches all 15 new lib modules', () => {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('shahr-pc-unified-v16'));
-  for (const f of ['fa_norm.js','banking_taxonomy_v2.js','banking_knowledge_base.js','banking_engine_ui.js','pro_banking_calc.js','pro_banking_ui.js','avg_coef_advisor.js','suite_hub.js','scenario_ai.js','scenario_builder.js','circular_architect.js','circular_ai.js','circular_cof_econ.js','bank_credit_intelligence.js']) {
+  assert.ok(sw.includes('shahr-pc-unified-v17'));
+  for (const f of ['fa_norm.js','banking_taxonomy_v2.js','banking_knowledge_base.js','banking_engine_ui.js','pro_banking_calc.js','pro_banking_ui.js','avg_coef_advisor.js','suite_hub.js','scenario_ai.js','scenario_builder.js','circular_architect.js','circular_ai.js','circular_cof_econ.js','bank_credit_intelligence.js','circular_scenario_bridge.js']) {
     assert.ok(sw.includes('./lib/' + f), 'sw.js missing ' + f);
     assert.ok(html.includes('src="lib/' + f + '"'), 'index.html missing ' + f);
   }
@@ -749,6 +749,48 @@ test('BankCreditIntel v1.0.0 verifies real-rate XIRR, 8 repay methods, 12 ratios
   assert.ok(rep.includes('۱۵)') && rep.includes('۱)') && rep.includes('DSCR') && rep.includes('عقود اسلامی'));
 });
 
+test('CircularBridge v1.0.0 links CircularArchitect, ScenarioBuilder, REAL DOC_BASE/KBT/BankingKB, CoF & 4 SVGs', () => {
+  const CE = require(path.join(ROOT, 'lib/circular_architect.js'));
+  const CB = require(path.join(ROOT, 'lib/circular_scenario_bridge.js'));
+  assert.strictEqual(CB.version, '1.0.0');
+
+  // Inject real globals temporarily to test live DB connection (mirroring browser)
+  const prevDocs = globalThis.DOC_BASE, prevKbt = globalThis.KBT, prevKB = globalThis.BankingKB, prevTax = globalThis.BankingTaxonomyV2;
+  globalThis.DOC_BASE = DOC_BASE;
+  globalThis.KBT = KBT;
+  globalThis.BankingKB = require(path.join(ROOT, 'lib/banking_knowledge_base.js'));
+  globalThis.BankingTaxonomyV2 = Tax;
+  try {
+    const db = CB.queryUnifiedBankDB('میانگین حساب ضریب بند ۲۴ شرکت تولیدی');
+    assert.ok(db.connectedLive && db.stats.totalDocs === 13 && db.stats.totalPdfPages === 230 && db.stats.totalEntries === 32 && db.stats.totalSources === 48);
+    assert.ok(db.docHits.length >= 1 && db.docHits.some(h => h.pageNo >= 1) && db.kbEntries.length >= 1, 'Expected real DOC_BASE, KBT page & BankingKB matches');
+
+    const patch = CB.profileToCircularPatch({ sector: 'production', rating: 'B', avgAmt: 25, avgK: 6, branch: '2', sales: 300 }, 'شرکت تولیدی افق');
+    assert.strictEqual(patch.baseDeposit, 25);
+    assert.strictEqual(patch.holdMonths, 6);
+    assert.strictEqual(patch.clause24Cap, true);
+
+    const sim = CE.simulateScheme(patch);
+    const node = CB.circularToScenarioNode(patch, sim);
+    assert.strictEqual(node.id, 'n_circ_custom');
+    assert.ok(node.amount > 0 && node.source === 'CircularArchitect');
+
+    const rec = CB.recommendCircularFromDB('بهترین بسته میانگین حساب برای شرکت تولیدی با رعایت بند ۲۴', { sector: 'production', rating: 'B', avgAmt: 25, avgK: 6, sales: 300 }, CE.PRESETS.classic_avg);
+    assert.ok(rec.recommendedParams && rec.sim && rec.rulesApplied.length >= 3 && rec.confidence >= 60);
+
+    // All 4 advanced graphical SVGs
+    const nx = CB.buildUnifiedNexusSVG({ totalDocs: 13, totalEntries: 32, ftp: 25.35, raroc: rec.sim.bank.raroc, custScore: rec.sim.customer.score, scNodes: 5, dscr: 1.5 });
+    const sk = CB.buildSankeyCashFlowSVG(rec.sim);
+    const hm = CB.buildHeatmapSVG(CE.buildCircularTable(rec.recommendedParams));
+    const kg = CB.buildKnowledgeGraphSVG(db);
+    for (const [n, svg] of [['nexus', nx], ['sankey', sk], ['heatmap', hm], ['kgraph', kg]]) {
+      assert.ok(svg.includes('direction:ltr') && !svg.includes('NaN'), `SVG invalid: ${n}`);
+    }
+  } finally {
+    globalThis.DOC_BASE = prevDocs; globalThis.KBT = prevKbt; globalThis.BankingKB = prevKB; globalThis.BankingTaxonomyV2 = prevTax;
+  }
+});
+
 // 5. HTTP 200 smoke test against running preview server (port 18976)
 function httpHead(p){
   return new Promise((resolve, reject) => {
@@ -772,7 +814,7 @@ function httpHead(p){
     '/lib/unified_shell.js', '/lib/fa_norm.js', '/lib/banking_taxonomy_v2.js',
     '/lib/banking_knowledge_base.js', '/lib/banking_engine_ui.js',
     '/lib/pro_banking_calc.js', '/lib/pro_banking_ui.js', '/lib/avg_coef_advisor.js',
-    '/lib/suite_hub.js', '/lib/scenario_ai.js', '/lib/scenario_builder.js', '/lib/circular_architect.js', '/lib/circular_ai.js', '/lib/circular_cof_econ.js', '/lib/bank_credit_intelligence.js'
+    '/lib/suite_hub.js', '/lib/scenario_ai.js', '/lib/scenario_builder.js', '/lib/circular_architect.js', '/lib/circular_ai.js', '/lib/circular_cof_econ.js', '/lib/bank_credit_intelligence.js', '/lib/circular_scenario_bridge.js'
   ];
   let ok = 0;
   for (const f of files) {

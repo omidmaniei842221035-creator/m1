@@ -116,7 +116,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit
 .opt small{font-size:10px;color:var(--ink3)}
 .opt.on{border-color:var(--brand);background:#FFF6F7;color:var(--brand2);font-weight:700}
 .opt.on svg{color:var(--brand)}
-.opt.on:after{content:"✓";position:absolute;top:3px;left:6px;font-size:10px;color:var(--brand);font-weight:900}
+.opt.on:after{content:"●";position:absolute;top:3px;left:6px;font-size:10px;color:var(--brand);font-weight:900}
 .inp{width:100%;border:1.4px solid var(--line);border-radius:11px;padding:11px 13px;background:#fff;outline:none;appearance:none;-webkit-appearance:none}
 select.inp{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238A93A3' stroke-width='3'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat left 13px center;padding-left:34px}
 .inp:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(165,15,30,.07)}
@@ -737,7 +737,7 @@ const $=s=>document.querySelector(s);
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2200)}
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return store._m[k]||d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){store._m[k]=v}},_m:{}};
 function copyText(txt){
-  const done=()=>toast('در حافظه کپی شد ✓');
+  const done=()=>toast('در حافظه کپی شد');
   try{ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(txt).then(done,()=>fallback());return} }catch(e){}
   fallback();
   function fallback(){const ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(e){toast('کپی ممکن نشد')}ta.remove()}
@@ -1331,7 +1331,7 @@ function svgColumns(data,keys,W=340,H=200,flags={}){
   const bw=pw/data.length;let g='';for(let i=0;i<=4;i++){const y=T+ph*i/4;g+=`<line x1="${L}" x2="${W-Rr}" y1="${y}" y2="${y}" stroke="#EEF0F4"/><text x="${L-4}" y="${y+3}" font-size="8" fill="#8A93A3" text-anchor="end">${shortBn(ymax*(1-i/4))}</text>`}
   data.forEach((d,i)=>{let y0=T+ph;const x=L+i*bw+bw*0.18,w=bw*0.64;keys.forEach(k=>{const v=d[k[0]]||0;const h=ph*v/ymax;if(h>0.3){g+=`<rect x="${x.toFixed(1)}" y="${(y0-h).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(3,w/3)}" fill="${k[2]}" class="col-r" style="animation-delay:${i*40}ms"/>`;y0-=h}});
     g+=`<text x="${(x+w/2).toFixed(1)}" y="${H-B+12}" font-size="8.5" fill="${flags[d.m]?'#A50F1E':'#8A93A3'}" font-weight="${flags[d.m]?800:400}" text-anchor="middle">${fa(d.m)}</text>`;
-    if(flags[d.m])g+=`<circle cx="${(x+w/2).toFixed(1)}" cy="${(y0-7).toFixed(1)}" r="5.5" fill="#C9A24B"/><text x="${(x+w/2).toFixed(1)}" y="${(y0-4.5).toFixed(1)}" font-size="7" fill="#fff" text-anchor="middle" font-weight="800">★</text>`});
+    if(flags[d.m])g+=`<circle cx="${(x+w/2).toFixed(1)}" cy="${(y0-7).toFixed(1)}" r="5.5" fill="#C9A24B"/><text x="${(x+w/2).toFixed(1)}" y="${(y0-4.5).toFixed(1)}" font-size="7" fill="#fff" text-anchor="middle" font-weight="800">*</text>`});
   return `<svg viewBox="0 0 ${W} ${H}" width="100%">${g}<line x1="${L}" x2="${W-Rr}" y1="${T+ph}" y2="${T+ph}" stroke="#C9CED8"/><text x="${L+pw/2}" y="${H-2}" font-size="8.5" fill="#4B5563" text-anchor="middle">ماه از آغاز ایجاد میانگین</text></svg>`;
 }
 function svgDonut(parts,center,size=170){
@@ -1435,7 +1435,7 @@ function growthCalc(){
   <div class="kgrid">
     <div class="kc main"><small>ظرفیت اعتباری در میانگین هدف</small><b>${bn(credit)}</b><span>${creditC>0?'↑ '+num((credit/creditC-1)*100,0)+'٪ نسبت به وضع فعلی':'از صفر با ایجاد میانگین'}</span></div>
     <div class="kc"><small>تسهیلات در قبال میانگین</small><b>${bn(avgCap(g.target,g.k))}</b><span>ضریب مؤثر ${num(g.target?avgCap(g.target,g.k)/g.target:g.k,2)}</span></div>
-    <div class="kc"><small>میانگین لازم برای ${bn(p.amount||0)}</small><b>${p.amount?bn(needAvg(p.amount,g.k)):'—'}</b><span>${p.amount?(g.target>=needAvg(p.amount,g.k)?'✓ هدف کافی است':'هدف کمتر از نیاز'):'مبلغ درخواستی ثبت نشده'}</span></div>
+    <div class="kc"><small>میانگین لازم برای ${bn(p.amount||0)}</small><b>${p.amount?bn(needAvg(p.amount,g.k)):'—'}</b><span>${p.amount?(g.target>=needAvg(p.amount,g.k)?'هدف کافی است':'هدف کمتر از نیاز'):'مبلغ درخواستی ثبت نشده'}</span></div>
     <div class="kc"><small>امتیاز ارزندگی</small><b>${fa(sNow.score)} ← ${fa(sT.score)}</b><span style="color:${sT.seg[1]}">${sT.seg[0]}</span></div>
     <div class="kc"><small>${legal&&!muni?'وضعیت مروارید ۳':'مهلت استفاده از میانگین'}</small><b>${legal&&!muni?(g.target>=pv('morvAvg')?'مشتری فعال':'غیرفعال'):(muni?'۶ ماه':'۳ ماه')}</b><span>${legal&&!muni?(g.target>=10?'تخفیف تا ۳۰٪ کارمزد':'نیاز به ≥ ۱۰ میلیارد ریال'):'قابل تمدید تا ۶ ماه با منطقه'}</span></div>
   </div>
@@ -1533,7 +1533,7 @@ function goBack(){window.appBack()}
    ===================================================================== */
 const NB=window.AndroidBridge||null;
 function nativeShare(t){if(NB&&NB.share){NB.share(t);return}if(navigator.share){navigator.share({text:t}).catch(()=>{});return}copyText(t)}
-function nativeCopy(t){if(NB&&NB.copy){NB.copy(t);toast('در حافظه کپی شد ✓');return}copyText(t)}
+function nativeCopy(t){if(NB&&NB.copy){NB.copy(t);toast('در حافظه کپی شد');return}copyText(t)}
 function nativePrint(){if(NB&&NB.print){NB.print('گزارش مشاوره اعتباری');return}window.print()}
 
 /* =====================================================================
@@ -1666,13 +1666,13 @@ function renderReport(p,raw,meta){
      <p class="desc">${top.pr.s}</p>
      <div class="sub">دلایل انتخاب</div><ul class="ul">${top.why.map(w=>`<li>${w}</li>`).join('')}</ul>
      ${top.calc?`<div class="calc${/^سقف/.test(top.calc.label)&&top.calc.val<p.amount-1e-9?' rf-red':''}"><span>${top.calc.label}</span><b>${bn(top.calc.val)}</b></div>`:''}
-     ${top.warn.length?`<div class="sub">ملاحظات</div><ul class="ul w">${top.warn.map(w=>`<li${RF_RED_RX.test(w)?' style="color:#B91C1C;font-weight:700"':''}>${RF_RED_RX.test(w)?'⛔ ':''}${w}</li>`).join('')}</ul>`:''}
+     ${top.warn.length?`<div class="sub">ملاحظات</div><ul class="ul w">${top.warn.map(w=>`<li${RF_RED_RX.test(w)?' style="color:#B91C1C;font-weight:700"':''}>${RF_RED_RX.test(w)?'':''}${w}</li>`).join('')}</ul>`:''}
      <button class="btn ghost sm" onclick="openProduct('${top.pr.id}')">مشاهده شناسنامه کامل طرح ‹</button></div></div>`;
   }
   if(top&&!multi)h+=rpSection(p,r,L());
   if(r.list.length>1&&!multi){
     h+=`<div class="dsec"><h4><i>${L()}</i>گزینه‌های جایگزین و مکمل</h4><table class="tb"><tr><th style="width:8%">ردیف</th><th>طرح / محصول</th><th style="width:18%">تناسب</th></tr>
-    ${r.list.slice(1,8).map((x,i)=>`<tr onclick="openProduct('${x.pr.id}')" class="clk"><td>${fa(i+1)}</td><td><b>${x.pr.t}</b><small>${x.warn[0]?('⚠ '+x.warn[0]):(x.why[0]||'')}</small>${x.calc?`<small class="g">${x.calc.label}: ${bn(x.calc.val)}</small>`:''}</td><td><div class="mini-m"><i style="width:${x.score}%"></i></div>${fa(x.score)}٪</td></tr>`).join('')}</table></div>`;
+    ${r.list.slice(1,8).map((x,i)=>`<tr onclick="openProduct('${x.pr.id}')" class="clk"><td>${fa(i+1)}</td><td><b>${x.pr.t}</b><small>${x.warn[0]?('هشدار: '+x.warn[0]):(x.why[0]||'')}</small>${x.calc?`<small class="g">${x.calc.label}: ${bn(x.calc.val)}</small>`:''}</td><td><div class="mini-m"><i style="width:${x.score}%"></i></div>${fa(x.score)}٪</td></tr>`).join('')}</table></div>`;
   }
   if(!multi)h+=rpCompare(p,r,L());
   if(multi)h+=rpMulti(p,r,L());
@@ -1731,7 +1731,7 @@ function saveCase(){
   if(!LAST)return;if(LAST.saved){toast('این گزارش قبلاً بایگانی شده است');return}
   const cases=store.get('sca_cases',[]);
   cases.unshift({id:Date.now(),no:LAST.meta.no,date:LAST.meta.date,cust:LAST.p.cust,title:(LAST.p.ptype==='legal'?'حقوقی — '+sectorTxt[LAST.p.sector]:'حقیقی — '+personaTxt[LAST.p.persona]),amount:LAST.p.amount,top:LAST.svc?LAST.svc.items.map(x=>x.top?x.top.pr.t:x.t).join(' + '):(LAST.r.list[0]?LAST.r.list[0].pr.t:''),p:LAST.p,raw:LAST.raw,meta:LAST.meta});
-  store.set('sca_cases',cases.slice(0,60));store.set('sca_seq',LAST.meta.seq);LAST.saved=true;toast('گزارش در بایگانی ثبت شد ✓');
+  store.set('sca_cases',cases.slice(0,60));store.set('sca_seq',LAST.meta.seq);LAST.saved=true;toast('گزارش در بایگانی ثبت شد');
 }
 
 /* =====================================================================
@@ -1860,7 +1860,7 @@ function saveProfile(fromOnb){
   if(!p.name||!p.branch){toast('نام کارشناس و نام شعبه الزامی است');return}
   PROFILE=p;store.set('sca_profile',p);$('#branch').value=p.grade;
   if(fromOnb){$('#onb').classList.add('hide');setTimeout(()=>$('#onb').style.display='none',400)}
-  toast('پروفایل ثبت شد ✓');renderHome();if(!fromOnb)goBack();
+  toast('پروفایل ثبت شد');renderHome();if(!fromOnb)goBack();
 }
 function skipOnb(){$('#onb').classList.add('hide');setTimeout(()=>$('#onb').style.display='none',400);store.set('sca_onb_skip',1)}
 function resetAll(){if(!confirm('همه اطلاعات (پروفایل و بایگانی) حذف شود؟'))return;['sca_profile','sca_cases','sca_seq','sca_onb_skip'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}store._m[k]=undefined});PROFILE=null;toast('اطلاعات پاک شد');show('home',false)}
@@ -2088,11 +2088,11 @@ function saveDoc(id){
   if(!id){id='u'+Date.now().toString(36);o.custom=1;o.id=id;REG.docs[id]=o;regLog(o.kind==='notice'?'ثبت اطلاعیه':'افزودن بخشنامه',title)}
   else{REG.docs[id]=Object.assign(REG.docs[id]||{},o,isB?{}:{custom:1,id});regLog('ویرایش',title)}
   if(o.supersedes){REG.docs[o.supersedes]=Object.assign(REG.docs[o.supersedes]||{},{status:'superseded',updated:o.updated});regLog('منسوخ‌شدن',(DOCS2.find(x=>x.id===o.supersedes)||{}).title||'')}
-  regSave();regApply();toast('ثبت شد ✓');HIST.pop();REG_TAB=o.kind==='notice'?'notice':'circ';renderRegAdmin();show('regs',false);
+  regSave();regApply();toast('ثبت شد');HIST.pop();REG_TAB=o.kind==='notice'?'notice':'circ';renderRegAdmin();show('regs',false);
 }
 function expireDoc(id){const d=DOCS2.find(x=>x.id===id);if(!confirm('«'+d.title+'» منقضی شود؟'+((d.links||[]).length?'\nطرح‌های وابسته (در صورت نبود بخشنامه فعال دیگر) نیز غیرفعال می‌شوند.':'')))return;
   REG.docs[id]=Object.assign(REG.docs[id]||{},{status:'expired',updated:new Date().toISOString()});regLog('منقضی‌کردن',d.title);regSave();regApply();toast('منقضی شد');afterReg()}
-function activateDoc(id){const d=DOCS2.find(x=>x.id===id);const o=REG.docs[id]=Object.assign(REG.docs[id]||{},{status:'active',updated:new Date().toISOString()});if(o.expire&&sKey(o.expire)<sKey(todayS()))o.expire='';regLog('فعال‌سازی',d.title);regSave();regApply();toast('فعال شد ✓');afterReg()}
+function activateDoc(id){const d=DOCS2.find(x=>x.id===id);const o=REG.docs[id]=Object.assign(REG.docs[id]||{},{status:'active',updated:new Date().toISOString()});if(o.expire&&sKey(o.expire)<sKey(todayS()))o.expire='';regLog('فعال‌سازی',d.title);regSave();regApply();toast('فعال شد');afterReg()}
 function resetDoc(id){if(!confirm('تغییرات این بخشنامه حذف و نسخه پیش‌فرض بازگردانده شود؟'))return;const t=(DOCS2.find(x=>x.id===id)||{}).title;delete REG.docs[id];regLog('بازگردانی پیش‌فرض',t);regSave();regApply();afterReg()}
 function delDoc(id){const d=REG.docs[id];if(!confirm('«'+d.title+'» حذف شود؟'))return;delete REG.docs[id];regLog('حذف سند',d.title);regSave();regApply();afterReg()}
 function afterReg(){if(CUR==='regs')renderRegAdmin();else if(CUR==='tool'){HIST.pop();renderRegAdmin();show('regs',false)}renderDocs()}
@@ -2142,7 +2142,7 @@ function savePlan(id){
       match:{ptype:g('pt'),needs:g('nd'),amin:pnum(v('#p_amin'))||0,amax:pnum(v('#p_amax'))||0,minRating:v('#p_rt'),score:+v('#p_sc')||80}});
     if(cats.includes('real')&&!cats.includes('legal')&&!g('pt').length)REG.plans[nid].match.ptype=['real'];
     regLog(id?'ویرایش طرح':'افزودن طرح جدید',t)}
-  regSave();regApply();toast('ثبت شد ✓');HIST.pop();REG_TAB='plan';renderRegAdmin();show('regs',false);
+  regSave();regApply();toast('ثبت شد');HIST.pop();REG_TAB='plan';renderRegAdmin();show('regs',false);
 }
 function setProdStatus(id,st){const p=P.find(x=>x.id===id);if(st==='expired'&&!confirm('«'+p.t+'» منقضی شود و از پیشنهادهای هوشمند حذف گردد؟'))return;
   if(REG.plans[id]){REG.plans[id].status=st;if(st==='active'&&REG.plans[id].expire&&sKey(REG.plans[id].expire)<sKey(todayS()))REG.plans[id].expire=''}
@@ -2155,7 +2155,7 @@ function delPlan(id){const t=REG.plans[id].t;if(!confirm('طرح «'+t+'» حذ�
 function regPack(){return JSON.stringify({app:'shahr-credit-advisor',type:'regs',v:1,at:new Date().toISOString(),by:(PROFILE&&PROFILE.name)||'',branch:(PROFILE&&PROFILE.branch)||'',docs:REG.docs,plans:REG.plans,prod:REG.prod,params:REG.params,psrc:REG.psrc})}
 function regExport(){const name='shahr-regs-'+toEn(todayS()).replace(/\D/g,'')+'.json',txt=regPack();
   if(NB&&NB.saveFile){NB.saveFile(name,txt);return}
-  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),500);toast('فایل پشتیبان ذخیره شد ✓')}catch(e){nativeCopy(txt)}}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),500);toast('فایل پشتیبان ذخیره شد')}catch(e){nativeCopy(txt)}}
 function regPickFile(){if(NB&&NB.openFile){NB.openFile();return}
   const i=document.createElement('input');i.type='file';i.accept='.json,application/json,text/plain';i.onchange=()=>{const f=i.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{$('#rg_imp').value=rd.result;toast('فایل خوانده شد؛ نوع بارگذاری را انتخاب کنید')};rd.readAsText(f)};i.click()}
 window.onNativeFile=function(txt){const t=$('#rg_imp');if(t){t.value=txt;toast('فایل خوانده شد؛ نوع بارگذاری را انتخاب کنید')}};
@@ -2165,8 +2165,8 @@ function regImport(txt,mode){let d;try{d=JSON.parse(String(txt||'').trim())}catc
   if(!confirm((mode==='replace'?'جایگزینی کامل':'ادغام')+' '+fa(n)+' مورد از بسته '+(d.by?'«'+d.by+'» ':'')+'انجام شود؟'))return;
   if(mode==='replace'){REG.docs={};REG.plans={};REG.prod={};REG.params={};REG.psrc={}}
   Object.assign(REG.docs,d.docs||{});Object.assign(REG.plans,d.plans||{});Object.assign(REG.prod,d.prod||{});Object.assign(REG.params,d.params||{});Object.assign(REG.psrc,d.psrc||{});
-  regLog('بارگذاری بسته',fa(n)+' مورد'+(d.by?' از '+d.by:''));regSave();regApply();renderDocs();REG_TAB='circ';renderRegAdmin();toast('بسته به‌روزرسانی اعمال شد ✓')}
-function regSetPin(){const p=toEn($('#rg_np').value).replace(/\D/g,'');if(p.length<4||p.length>8){toast('رمز باید ۴ تا ۸ رقم باشد');return}REG.pin=p;REG_OPEN=true;regLog('امنیت','تعیین رمز مدیریت');regSave();toast('رمز مدیریت ثبت شد ✓');renderRegAdmin()}
+  regLog('بارگذاری بسته',fa(n)+' مورد'+(d.by?' از '+d.by:''));regSave();regApply();renderDocs();REG_TAB='circ';renderRegAdmin();toast('بسته به‌روزرسانی اعمال شد')}
+function regSetPin(){const p=toEn($('#rg_np').value).replace(/\D/g,'');if(p.length<4||p.length>8){toast('رمز باید ۴ تا ۸ رقم باشد');return}REG.pin=p;REG_OPEN=true;regLog('امنیت','تعیین رمز مدیریت');regSave();toast('رمز مدیریت ثبت شد');renderRegAdmin()}
 function regFactory(){if(!confirm('همه تغییرات مقررات حذف شود؟'))return;const pin=REG.pin;REG={v:1,docs:{},plans:{},prod:{},params:{},psrc:{},changesets:[],log:[],pin};regLog('بازنشانی','بازگشت به تنظیمات پیش‌فرض');regSave();regApply();renderRegAdmin();renderDocs();toast('مقررات به حالت پیش‌فرض بازگشت')}
 regLoad();
 
@@ -2535,7 +2535,7 @@ function circReview(){
   <div class="rhero"><div class="grow"><b>نتیجه تحلیل هوشمند</b><small>موارد زیر از متن استخراج شد. هر مورد را بررسی، در صورت نیاز اصلاح و سپس تأیید کنید.</small></div>${ICON('spark',34)}</div>
   <div class="csum"><div><b>${fa(nChg)}</b><small>تغییر پارامتر</small></div><div><b>${fa(R.sup.length)}</b><small>منسوخ‌شونده</small></div><div><b>${fa(R.prods.filter(x=>x.on).length)}</b><small>طرح مرتبط</small></div><div><b>${fa(R.plans.length)}</b><small>طرح جدید</small></div></div>
   ${typeof igSlot==='function'?igSlot({sub:'خلاصه تصویری همین سند تازه آپلودشده؛ با تغییر عنوان، شماره، تاریخ یا انتخاب‌ها به‌روز می‌شود. پیش از تأیید، پیش‌نویس است.'}):''}
-  ${R.dup?`<div class="card" style="border-right:4px solid #E79B32"><b style="font-size:12.5px">⚠ سندی با همین شماره قبلاً در سامانه ثبت شده است:</b><div class="csrc">${cEsc(R.dup.title)} (${fa(R.dup.no)}) — ${faDate(R.dup.date)}</div>${sKey(R.meta.date)&&sKey(R.meta.date)<=sKey(R.dup.date)?'<div class="calt" style="color:#9A6B00">تاریخ این فایل با نسخه ثبت‌شده یکسان (یا قدیمی‌تر) است؛ احتمالاً همان سند است.</div>':''}<label class="cpt"><input type="checkbox" id="c_dupx" ${docAlive(R.dup)&&sKey(R.meta.date)>sKey(R.dup.date)?'checked':''}><span>سند قبلی با این نسخه جایگزین (منسوخ) شود</span></label></div>`:''}
+  ${R.dup?`<div class="card" style="border-right:4px solid #E79B32"><b style="font-size:12.5px">هشدار: سندی با همین شماره قبلاً در سامانه ثبت شده است:</b><div class="csrc">${cEsc(R.dup.title)} (${fa(R.dup.no)}) — ${faDate(R.dup.date)}</div>${sKey(R.meta.date)&&sKey(R.meta.date)<=sKey(R.dup.date)?'<div class="calt" style="color:#9A6B00">تاریخ این فایل با نسخه ثبت‌شده یکسان (یا قدیمی‌تر) است؛ احتمالاً همان سند است.</div>':''}<label class="cpt"><input type="checkbox" id="c_dupx" ${docAlive(R.dup)&&sKey(R.meta.date)>sKey(R.dup.date)?'checked':''}><span>سند قبلی با این نسخه جایگزین (منسوخ) شود</span></label></div>`:''}
   <div class="card"><div class="ch"><span class="bar"></span>مشخصات سند</div>
    <div class="fl">نوع سند</div><select class="inp" id="c_kind"><option value="circ" ${M.kind!=='notice'?'selected':''}>بخشنامه / دستورالعمل</option><option value="notice" ${M.kind==='notice'?'selected':''}>اطلاعیه / تغییر مقررات</option></select>
    <div class="fl">عنوان / موضوع</div><input class="inp" id="c_title" value="${cEsc(M.title)}">
@@ -2558,7 +2558,7 @@ function circReview(){
     h+=`<div class="cprm ${p.on?'':'off'}" id="cp${i}"><div class="h"><input type="checkbox" id="c_p${i}" ${p.on?'checked':''} onchange="$('#cp${i}').classList.toggle('off',!this.checked)"><b>${p.l}</b><span class="cconf ${cc}">اطمینان ${p.confT}</span></div>
      <div class="cdiff"><span class="o">${cFmt(p.k,p.cur)}</span><span class="ar">←</span><span class="n"><input id="c_v${i}" value="${d.u==='grade'?p.nv:fa(String(p.nv).replace('.','٫'))}" oninput="circTx(${i})"></span><span class="un">${d.u==='grade'?'':CP_UNIT[d.u]}</span>${p.same?'<span class="st info">بدون تغییر — تأیید مقدار فعلی</span>':''}</div>
      ${p.alts.length?`<div class="calt">سایر اعداد جمله: ${p.alts.slice(0,5).map(a=>`<span class="c" onclick="$('#c_v${i}').value='${d.u==='grade'?a:fa(String(a).replace('.','٫'))}';circTx(${i})">${d.u==='grade'?a:fa(String(a).replace('.','٫'))}</span>`).join('')}</div>`:''}
-     ${p.note?`<div class="calt" style="color:#9A6B00">⚠ ${p.note}</div>`:''}${typeof pqParamHtml==='function'?pqParamHtml(p):''}<div class="csrc">${cMark(p.s,[p.nv,p.ov])}</div><div class="ctx" id="c_tx${i}">${circTxMsg(p.tx)}</div></div>`});
+     ${p.note?`<div class="calt" style="color:#9A6B00">هشدار: ${p.note}</div>`:''}${typeof pqParamHtml==='function'?pqParamHtml(p):''}<div class="csrc">${cMark(p.s,[p.nv,p.ov])}</div><div class="ctx" id="c_tx${i}">${circTxMsg(p.tx)}</div></div>`});
   h+='</div>';
   // products
   h+=`<div class="card"><div class="ch"><span class="bar"></span>طرح‌های مرتبط</div><p class="pp" style="font-size:11.5px;color:var(--ink2)">سند به این طرح‌ها پیوند می‌خورد و در گزارش مشاوره آن‌ها نمایش داده می‌شود.</p><div class="pp-pick" id="c_prods">${P.map(p=>{const x=R.prods.find(r=>r.id===p.id);return `<label class="pk"><input type="checkbox" value="${p.id}" ${x&&x.on?'checked':''}><span>${p.t}${x?' <small style="color:#9A6B00">('+fa(x.c)+')</small>':''}</span></label>`}).join('')}</div></div>`;
@@ -2621,7 +2621,7 @@ function circUndo(i){const c=REG.changesets[i];if(!c||c.undone)return;
   if(i>0&&REG.changesets.slice(0,i).some(x=>!x.undone)){if(!confirm('پس از این بسته، تغییرات دیگری هم اعمال شده است. بازگشت به وضعیت قبل از این بسته، تغییرات بعدی را نیز حذف می‌کند. ادامه؟'))return}
   else if(!confirm('همه تغییرات بخشنامه «'+c.title+'» بازگردانده شود؟'))return;
   Object.assign(REG,JSON.parse(JSON.stringify(c.snap)));REG.changesets.slice(0,i+1).forEach(x=>x.undone=new Date().toISOString());
-  regLog('بازگشت تغییرات',c.title);regSave();regApply();toast('تغییرات بازگردانده شد ✓');
+  regLog('بازگشت تغییرات',c.title);regSave();regApply();toast('تغییرات بازگردانده شد');
   HIST.length=0;REG_TAB='prm';renderRegAdmin();show('regs',false);try{renderDocs()}catch(e){}
 }
 function circParamsTab(){
@@ -2830,7 +2830,7 @@ function svcAuthBox(x){const a=x.auth;if(!a)return x.amt?'<div class="svkv"><div
 function svcCard(x,i){
   const top=x.top,col=svcColor(x.n);
   const RFi=x.rf||rfItem(x),rl=rfLevel(RFi);
-  let h=`<div class="svcard${rl?' rf-'+rl:''}" data-svc="${x.n}"><div class="svcard-h" style="background:linear-gradient(135deg,${col},${col}cc)"><span class="ic">${ICON(svcIcon(x.n),20)}</span><div><b>${fa(i+1)}. ${x.t}</b><small>${FAM_LBL[x.f]}${x.p.coll?'، وثیقه '+collTxt(x.p.coll):''}</small>${rl?`<span class="rfflag">${rl==='red'?'⛔ مغایر با ضوابط/میانگین':'⚠ نیازمند بررسی'}</span>`:''}</div><div class="amt"><small>مبلغ</small><b>${x.amt?bn(x.amt):'—'}</b></div></div><div class="svcard-b">${rfBox(RFi.map(f=>Object.assign({},f,{t:f.t.replace('«'+x.t+'»: ','')})),{mini:1,sub:''})}`;
+  let h=`<div class="svcard${rl?' rf-'+rl:''}" data-svc="${x.n}"><div class="svcard-h" style="background:linear-gradient(135deg,${col},${col}cc)"><span class="ic">${ICON(svcIcon(x.n),20)}</span><div><b>${fa(i+1)}. ${x.t}</b><small>${FAM_LBL[x.f]}${x.p.coll?'، وثیقه '+collTxt(x.p.coll):''}</small>${rl?`<span class="rfflag">${rl==='red'?'مغایر با ضوابط/میانگین':'نیازمند بررسی'}</span>`:''}</div><div class="amt"><small>مبلغ</small><b>${x.amt?bn(x.amt):'—'}</b></div></div><div class="svcard-b">${rfBox(RFi.map(f=>Object.assign({},f,{t:f.t.replace('«'+x.t+'»: ','')})),{mini:1,sub:''})}`;
   if(top)h+=`<div class="svpick" onclick="openProduct('${top.pr.id}')"><span class="pic" style="background:${top.pr.col};width:30px;height:30px;border-radius:9px">${ICON(top.pr.ic,16)}</span><b>${top.pr.t}<small style="display:block;font-size:10.5px;color:var(--ink2);font-weight:500">${top.pr.src}</small></b><span class="sc">${fa(top.score)}٪</span></div>`;
   h+=svcAuthBox(x);
   if(x.facts.F.length)h+=`<div class="svkv">${x.facts.F.map(f=>`<div class="${f.full?'full ':''}${f.cls||''}"><small>${f.l}</small><b>${f.v}</b></div>`).join('')}</div>`;
@@ -2855,7 +2855,7 @@ function svcSection(p,r,letter){
   ${S2.items.map(svcCard).join('')}</div>`;
   return h;
 }
-function svcText(){if(!LAST||!LAST.svc)return '';let s='\nشرایط هر خدمت:\n';LAST.svc.items.forEach((x,i)=>{s+=`${fa(i+1)}) ${x.t}${x.amt?' — '+bn(x.amt):''} | طرح: ${x.top?x.top.pr.t:'—'} | مرجع: ${x.auth?(x.auth.first?x.auth.first.n:'هیأت عامل'):'طبق طرح'}\n`;x.facts.F.slice(0,4).forEach(f=>s+=`   • ${f.l}: ${f.v}\n`);(x.rf||[]).forEach(f=>s+=`   ${f.lv==='red'?'🔴':'🟠'} ${f.t.replace('«'+x.t+'»: ','')}: ${f.d}\n`);if(x.rp&&x.rp.rec)s+=`   • بازپرداخت پیشنهادی: ${rpRecTxt(x.rp)}\n`});return s}
+function svcText(){if(!LAST||!LAST.svc)return '';let s='\nشرایط هر خدمت:\n';LAST.svc.items.forEach((x,i)=>{s+=`${fa(i+1)}) ${x.t}${x.amt?' — '+bn(x.amt):''} | طرح: ${x.top?x.top.pr.t:'—'} | مرجع: ${x.auth?(x.auth.first?x.auth.first.n:'هیأت عامل'):'طبق طرح'}\n`;x.facts.F.slice(0,4).forEach(f=>s+=`   • ${f.l}: ${f.v}\n`);(x.rf||[]).forEach(f=>s+=`   ${f.lv==='red'?'[مغایر]':'[نیازمند بررسی]'} ${f.t.replace('«'+x.t+'»: ','')}: ${f.d}\n`);if(x.rp&&x.rp.rec)s+=`   • بازپرداخت پیشنهادی: ${rpRecTxt(x.rp)}\n`});return s}
 function svcPitch(p){if(!LAST||!LAST.svc)return '';const it=LAST.svc.items;let s='\n\nراهکار بانک شهر برای هر یک از خدمات درخواستی:';
   it.forEach((x,i)=>{s+=`\n${fa(i+1)}) ${x.t}${x.amt?' ('+bn(x.amt)+')':''}: «${x.top?x.top.pr.t:'—'}»`;const f=x.facts.F.find(q=>/سپرده نقدی|پیش‌دریافت|سقف/.test(q.l));if(f)s+=` — ${f.l}: ${f.v}`;if(x.rp&&x.rp.rec)s+=` — بازپرداخت: ${rpRecTxt(x.rp)}`});return s}
 
@@ -2926,7 +2926,7 @@ function ggForm(){const ck=(a,i,g)=>`<label class="ggck"><input type="checkbox" 
   return `<div class="sub">ارکان ضروری متن ضمانت‌نامه (۱۱ رکن)</div>${GG_ESS.map((a,i)=>ck(a,i,'e')).join('')}<div class="sub">شرایط اختیاری</div>${GG_OPT.map((a,i)=>ck(a,i,'o')).join('')}
   <div class="fine">هر شرط اختیاری باید بدون نقض ویژگی‌های ضمانت‌نامه بانکی (مستقل، اسنادی، عندالمطالبه) به متن افزوده شود.</div>`}
 function ggCalc(){const n=GG_ESS.filter((a,i)=>{const e=$('#gg_e'+i);return e&&e.checked}).length,miss=GG_ESS.filter((a,i)=>{const e=$('#gg_e'+i);return !(e&&e.checked)}).map(a=>a[0]),opt=GG_OPT.filter((a,i)=>{const e=$('#gg_o'+i);return e&&e.checked}).map(a=>a[0]);
-  return `<div class="res"><small>کنترل متن ضمانت‌نامه</small><div class="big">${fa(n)} از ۱۱ رکن</div><small>${n===11?'✓ همه ارکان ضروری درج شده است':'اگر هر یک از ارکان حذف شود، ضمانت‌نامه قابل صدور نیست'}</small></div>
+  return `<div class="res"><small>کنترل متن ضمانت‌نامه</small><div class="big">${fa(n)} از ۱۱ رکن</div><small>${n===11?'همه ارکان ضروری درج شده است':'اگر هر یک از ارکان حذف شود، ضمانت‌نامه قابل صدور نیست'}</small></div>
   ${miss.length?`<div class="card"><div class="ch"><span class="bar"></span>ارکان درج‌نشده</div><div class="pp">${miss.join('، ')}</div></div>`:''}${opt.length?`<div class="card"><div class="pp">شرایط اختیاری انتخاب‌شده: ${opt.join('، ')}</div></div>`:''}
   <div class="card"><div class="ch"><span class="bar"></span>انواع ضمانت‌نامه</div><table class="tb"><tr><th style="width:36%">نوع</th><th>تعهد متقاضی / نکته</th></tr>${GG_TYPES.map(t=>`<tr><td><b>${t[0]}</b></td><td>${t[1]}</td></tr>`).join('')}</table>
   <div class="fine">ضمانت‌نامه بانکی «مستقل / عندالمطالبه» است: بانک فقط با اسناد (درخواست کتبی ذی‌نفع) سروکار دارد و به اجرا شدن یا نشدن تعهد پایه رسیدگی نمی‌کند؛ ضمانت تبعی را بانک‌ها صادر نمی‌کنند. ضمانت‌نامه قابل تنزیل یا انتقال نیست.</div></div>
@@ -2959,8 +2959,8 @@ function avToolCalc(id){
   if(id==='deinavg'){const avg=v('d_avg')||0,dep=sv('d_dep'),k=+sv('d_k');const ch=[1,2,3,4].map(i=>({i,a:v('d_a'+i)||0,d:v('d_d'+i)||0}));const R=avDein(avg,k,dep,ch);if(!R.length)return '';
     const last=R[R.length-1],okR=R.filter(x=>x.ok),okN=okR.length,okSum=okR.reduce((t,x)=>t+x.a,0),okUse=okN?okR[okN-1].cum:0;
     const big=avg?bn(okSum):(last.cum!==null?bn(last.cum):'—'),lab=avg?'مبلغ اسمی چک‌های قابل خرید از محل معدل':'معدل لازم برای خرید همه چک‌ها';
-    return `<div class="res"><small>${lab}</small><div class="big">${big}</div><small>${avg?('معدل '+bn(avg)+' — '+(okN===R.length?'✓ همه '+fa(R.length)+' چک قابل خرید است':fa(okN)+' چک اول از '+fa(R.length)+' چک')+'؛ مصرف از معدل '+bn(okUse)):'مجموع A1 + A2 + …'}</small></div>
-    <div class="card"><table class="tb"><tr><th style="width:26%">چک</th><th style="width:16%">ضریب</th><th style="width:28%">مصرف از معدل</th><th>تجمعی</th></tr>${R.map(x=>`<tr class="${x.ok===false||(x.a>0&&x.used===null)?'rf-red':''}"><td>${bn(x.a)}<small>${fa(x.d)} روز = ${fa(x.m)} ماه</small></td><td class="n">${x.coef?num(x.coef,2):'—'}</td><td class="n">${x.used!==null?bn(x.used):'خارج از جدول'}</td><td class="n">${x.cum!==null?bn(x.cum):'—'} ${x.ok===true?'✓':x.ok===false?'✗':''}</td></tr>`).join('')}</table>
+    return `<div class="res"><small>${lab}</small><div class="big">${big}</div><small>${avg?('معدل '+bn(avg)+' — '+(okN===R.length?'همه '+fa(R.length)+' چک قابل خرید است':fa(okN)+' چک اول از '+fa(R.length)+' چک')+'؛ مصرف از معدل '+bn(okUse)):'مجموع A1 + A2 + …'}</small></div>
+    <div class="card"><table class="tb"><tr><th style="width:26%">چک</th><th style="width:16%">ضریب</th><th style="width:28%">مصرف از معدل</th><th>تجمعی</th></tr>${R.map(x=>`<tr class="${x.ok===false||(x.a>0&&x.used===null)?'rf-red':''}"><td>${bn(x.a)}<small>${fa(x.d)} روز = ${fa(x.m)} ماه</small></td><td class="n">${x.coef?num(x.coef,2):'—'}</td><td class="n">${x.used!==null?bn(x.used):'خارج از جدول'}</td><td class="n">${x.cum!==null?bn(x.cum):'—'} ${x.ok===true?'منطبق':x.ok===false?'رد':''}</td></tr>`).join('')}</table>
     ${R.some(x=>x.long)?'<div class="fine" style="color:var(--warn,#B45309)">سررسید بیش از ۳ ماه فقط برای اسناد پرداخت اعتبار اسنادی مجاز است (حداکثر یک سال).</div>':''}
     <div class="fine">فرمول ضوابط (فصل چهارم، بند ۳.۴): مبلغ استفاده‌شده از میانگین = مبلغ چک ÷ ضریب جدول؛ A1 + A2 + … نباید از معدل بیشتر شود. ضرایب از جدول ${fa(dep==='st5'?6:5)} (${AV_DEP[dep]}) با دوره معدل‌گیری ${fa(k)} ماه؛ ماه باقی‌مانده = روز ÷ ۳۰ (رو به بالا).</div></div>`}
   if(id==='taxgrp'){const ap=sv('x_ap'),o={ap,purpose:sv('x_pur'),amt:v('x_amt')};const r=tg186(o);const sp=sv('x_sp');const g=ap==='biz'?tgGroup({svc:sv('x_svc')==='1',r2:v('x_r2'),rq:v('x_rq'),special:sp===''?null:+sp}):null;
@@ -3113,7 +3113,7 @@ function rpFor(id,p,amt,ctx){
       if(id==='hamdeli'){const c=HAMDELI[n][1],req=hmReq(amt,n),av=+p.avgAmt||0;s.avgReq=req;s.why.push('ضریب '+fa(c)+'٪، کارمزد '+fa(HAMDELI[n][0])+'٪ — میانگین لازم '+bn(req));if(av>0){if(av>=req)s.why.push('با میانگین فعلی پوشش داده می‌شود');else{s.st='warn';s.why.push('سقف با میانگین فعلی '+bn(hmCap(av,n))+'؛ کسری میانگین '+bn(req-av))}}}
       if(id==='muni')s.why.push('قسط سالانه ≤ یک‌سوم عملکرد بودجه سال قبل');
       if(id==='aghsati'&&n>=24)s.why.push('حداکثر تا عمر مفید کالا/ماشین‌آلات');
-      if(id!=='dein'&&!s.avgReq){const ar=avForScenario(id,s,p);if(ar){s.avR=ar;s.avgReq=needAvg(amt,ar.v);const av=+p.avgAmt||0;s.why.push('از محل معدل: ضریب '+num(ar.v,2)+' ('+avShort(ar)+') — معدل لازم '+bn(s.avgReq)+(av>0?(av>=s.avgReq?' ✓':'؛ سقف با معدل فعلی '+bn(avgCap(av,ar.v))):''))}}
+      if(id!=='dein'&&!s.avgReq){const ar=avForScenario(id,s,p);if(ar){s.avR=ar;s.avgReq=needAvg(amt,ar.v);const av=+p.avgAmt||0;s.why.push('از محل معدل: ضریب '+num(ar.v,2)+' ('+avShort(ar)+') — معدل لازم '+bn(s.avgReq)+(av>0?(av>=s.avgReq?'':'؛ سقف با معدل فعلی '+bn(avgCap(av,ar.v))):''))}}
       s.pref=(pm&&RP_MODES[md]&&(pm===md||(pm==='p'&&/^p\d/.test(md))||(pm==='bul'&&['bul','prf','dsc','com'].includes(md))))&&(!pt||pt===n);
       out.push(s);
     });
@@ -3607,7 +3607,7 @@ function aiDoc(id){aiCss();regApply();const d=DOCS2.find(x=>x.id===id);if(!d)ret
   <button class="btn ghost block" style="margin-top:8px" onclick="aiGraph('${id}')">${ICON('link',15)} نمایش در گراف ارتباطات</button>
   ${full?`<button class="btn ghost block" style="margin-top:8px" onclick="regGuard(()=>aiAttach('${id}'))">${ICON('upload',15)} جایگزینی متن سند</button>`:''}`;
   AI_LAST.obl=obl;$('#toolBody').innerHTML=h;showT('تحلیل عمیق سند',d.title.slice(0,40));}
-function aiCopyObl(){if(!AI_LAST||!AI_LAST.obl)return;copyText(AI_LAST.obl.map(o=>'☐ ['+o.t+'] '+fa(o.s)).join('\n'))}
+function aiCopyObl(){if(!AI_LAST||!AI_LAST.obl)return;copyText(AI_LAST.obl.map(o=>'[ ] ['+o.t+'] '+fa(o.s)).join('\n'))}
 function aiSetCat(id,c){const o=REG.docs[id]=Object.assign(REG.docs[id]||{},{cat:c,updated:new Date().toISOString()});regLog('تغییر گروه سند',(DOCS2.find(d=>d.id===id)||{}).title||id);regSave();regApply();toast('گروه سند به «'+catInfo(c)[1]+'» تغییر کرد');aiDoc(id)}
 function aiCmpPick(a){aiCss();regApply();const ds=DOCS2.filter(d=>{const t=docText(d.id);return t&&t.src!=='st'});if(ds.length<2){toast('برای مقایسه حداقل دو سند با متن کامل لازم است');return}
   const opt=sel=>ds.map(d=>`<option value="${d.id}" ${d.id===sel?'selected':''}>${d.title} (${fa(d.no||'')})</option>`).join('');const b=(ds.find(d=>d.id!==a)||{}).id;
@@ -3627,7 +3627,7 @@ function aiCmp(a,b){if(a===b){toast('دو سند متفاوت انتخاب کن�
   showT('مقایسه دو بخشنامه',fa(pc)+'٪ شباهت')}
 function aiScan(){aiCss();regApply();const W=aiScanAll();const o={bad:0,warn:1,info:2};W.sort((a,b)=>o[a[0]]-o[b[0]]);
   $('#toolBody').innerHTML=`<div class="ai-grid" style="grid-template-columns:repeat(3,1fr)"><div><b style="color:#A12A2A">${fa(W.filter(w=>w[0]==='bad').length)}</b><small>مغایر</small></div><div><b style="color:#9A6B00">${fa(W.filter(w=>w[0]==='warn').length)}</b><small>نیازمند بررسی</small></div><div><b style="color:#1F5F8B">${fa(W.filter(w=>w[0]==='info').length)}</b><small>اطلاع</small></div></div>
-  <div class="card"><div class="ch"><span class="bar"></span>نتیجه پایش ${fa(DOCS2.length)} سند و ${fa(Object.keys(REG.psrc||{}).length)} پارامتر تغییر یافته</div>${W.length?`<ul class="ai-list">${W.map(w=>`<li><span class="ai-tag ${w[0]}">${w[0]==='bad'?'مغایر':w[0]==='warn'?'بررسی':'اطلاع'}</span><b>${aiEsc(w[1])}</b><br><span style="color:var(--ink2)">${aiEsc(w[2])}</span></li>`).join('')}</ul>`:'<p class="pp" style="color:var(--ok)">✓ تعارض، سند منقضیِ مؤثر یا ناسازگاری‌ای یافت نشد.</p>'}</div>
+  <div class="card"><div class="ch"><span class="bar"></span>نتیجه پایش ${fa(DOCS2.length)} سند و ${fa(Object.keys(REG.psrc||{}).length)} پارامتر تغییر یافته</div>${W.length?`<ul class="ai-list">${W.map(w=>`<li><span class="ai-tag ${w[0]}">${w[0]==='bad'?'مغایر':w[0]==='warn'?'بررسی':'اطلاع'}</span><b>${aiEsc(w[1])}</b><br><span style="color:var(--ink2)">${aiEsc(w[2])}</span></li>`).join('')}</ul>`:'<p class="pp" style="color:var(--ok)">تعارض، سند منقضیِ مؤثر یا ناسازگاری‌ای یافت نشد.</p>'}</div>
   <div class="row"><button class="btn ghost" onclick="openScope('ai')">${ICON('layers',16)} دامنه تحلیل</button><button class="btn ghost" onclick="openRegAdmin()">${ICON('edit',16)} مدیریت مقررات</button></div>`;showT('پایش تعارض و انقضا','بررسی خودکار اسناد و پارامترها')}
 function aiWhatIf(){aiCss();regApply();const ks=Object.keys(CP_DEF).filter(k=>!CP_DEF[k].txtOnly);
   $('#toolBody').innerHTML=`<div class="card"><div class="ch"><span class="bar"></span>شبیه‌سازی اثر تغییر مقررات</div><p class="pp" style="font-size:11.5px;color:var(--ink2)">یک پارامتر و مقدار فرضی جدید را وارد کنید؛ سامانه پرونده‌های بایگانی (یا در نبود آن، سناریوهای نمونه) را با مقدار فعلی و جدید تحلیل و تفاوت‌ها را گزارش می‌کند. هیچ تغییری ذخیره نمی‌شود.</p>
@@ -3671,7 +3671,7 @@ function aiAttach(id){const go=(name,u)=>aiAttachRead(id,name,u);
 async function aiAttachRead(id,name,u){const ext=(String(name).split('.').pop()||'').toLowerCase();toast('در حال خواندن «'+name+'»…');
   try{let t='';if(ext==='pdf'||(u[0]===0x25&&u[1]===0x50))t=(await circPdf(u)).t;else if(ext==='docx'||(u[0]===0x50&&u[1]===0x4b))t=await circDocx(u);else t=new TextDecoder('utf-8').decode(u);t=faFix(t);
     if(String(t).replace(/\s|-|صفحه|از|\d/g,'').length<40){toast('متنی از فایل استخراج نشد (احتمالاً PDF تصویری)');return}
-    ctxSet(id,t);const o=REG.docs[id]=Object.assign(REG.docs[id]||{},{file:name,updated:new Date().toISOString()});regLog('پیوست متن سند',(DOCS2.find(d=>d.id===id)||{}).title||id);regSave();regApply();toast('متن سند ذخیره شد ✓ ('+fa(t.length)+' نویسه)');aiDoc(id)}
+    ctxSet(id,t);const o=REG.docs[id]=Object.assign(REG.docs[id]||{},{file:name,updated:new Date().toISOString()});regLog('پیوست متن سند',(DOCS2.find(d=>d.id===id)||{}).title||id);regSave();regApply();toast('متن سند ذخیره شد ('+fa(t.length)+' نویسه)');aiDoc(id)}
   catch(e){toast('خطا در خواندن فایل: '+(e&&e.message||e))}}
 
 /* =====================================================================
@@ -3942,7 +3942,7 @@ function gxRender(rebuild){const m=$('#gxMain');if(!m)return;const v=GX.view;
   document.querySelectorAll('#gxViews button').forEach((b,i)=>b.classList.toggle('on',GX_VIEWS[i][0]===v));
   if(v==='mat'||v==='list'){if(rebuild||!GX.built){GX.W=360;GX.H=480;gxBuild()}m.innerHTML=v==='mat'?gxMatHtml():gxListHtml();gxStats();gxPanels();gxInfo();return}
   m.innerHTML=`<div class="gx-wrap" id="gxWrap"><svg class="gx-svg" id="gxSvg" xmlns="http://www.w3.org/2000/svg">${gxDefs()}<g id="gxV"></g></svg>
-   <div class="gx-tools"><button onclick="gxZoom(1.25)" title="بزرگ‌نمایی">+</button><button onclick="gxZoom(.8)" title="کوچک‌نمایی">−</button><button onclick="gxFit();gxDraw()" title="نمایش کامل" style="font-size:14px">⤢</button>${v==='net'?`<button onclick="gxRelayout()" title="چیدمان مجدد" style="font-size:15px">↻</button>`:''}<button onclick="gxLabCycle()" title="تراکم برچسب‌ها" style="font-size:12px">أب</button><button onclick="gxFS()" title="تمام‌صفحه" style="font-size:14px">⛶</button><button class="gx-fsx" onclick="gxFS(0)" title="خروج از تمام‌صفحه">✕</button></div>
+   <div class="gx-tools"><button onclick="gxZoom(1.25)" title="بزرگ‌نمایی">+</button><button onclick="gxZoom(.8)" title="کوچک‌نمایی">−</button><button onclick="gxFit();gxDraw()" title="نمایش کامل" style="font-size:14px">⤢</button>${v==='net'?`<button onclick="gxRelayout()" title="چیدمان مجدد" style="font-size:15px">↻</button>`:''}<button onclick="gxLabCycle()" title="تراکم برچسب‌ها" style="font-size:12px">أب</button><button onclick="gxFS()" title="تمام‌صفحه" style="font-size:14px">تمام‌صفحه</button><button class="gx-fsx" onclick="gxFS(0)" title="خروج از تمام‌صفحه">بستن</button></div>
    <div class="gx-zl" id="gxZoomL"></div>${GX.hlT?`<div class="gx-banner">${GX.hlT}<button onclick="gxClearHl()">پاک کردن</button></div>`:''}
    <div class="gx-mini" id="gxMini" onclick="gxMiniGo(event)" title="نقشه کوچک — برای جابه‌جایی بزنید"></div>
    <div class="gx-hint" id="gxHint">${v==='time'?'اسناد به ترتیب تاریخ (جدیدترین بالا)؛ کمان‌ها = ارجاع، جایگزینی و تعارض':v==='ego'?'گره مرکزی و ارتباطات مستقیم و غیرمستقیم آن؛ روی هر گره بزنید':'کشیدن: جابه‌جایی؛ دو انگشت/چرخ: بزرگ‌نمایی؛ لمس گره: جزئیات؛ دو بار لمس: نمای کانونی'}</div></div>
@@ -4117,7 +4117,7 @@ function gxSvgStr(){const b=gxBounds();const w=Math.round(b.x1-b.x0)+20,h=Math.r
   const s0=GX.s;const inner=gxInner({noSel:0,s:1});GX.s=s0;
   return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" direction="rtl" font-family="Vazirmatn, Tahoma, sans-serif"><rect width="100%" height="100%" fill="#fff"/>${gxDefs()}<text x="${w-14}" y="22" font-size="15" font-weight="800" fill="#1B2232">گراف ارتباطات بخشنامه‌ها — ${gxEsc(GX_VIEWS.find(v=>v[0]===GX.view)[1])} — ${faDate(todayS())}</text><g transform="translate(${-b.x0+10},${-b.y0+34})">${inner}</g>${leg}</svg>`}
 function gxFile(name,content,type){if(typeof NB!=='undefined'&&NB&&NB.saveBinary&&/^data:/.test(content)){NB.saveBinary(name,type,String(content).split(',')[1]);return}if(typeof NB!=='undefined'&&NB&&NB.saveFile){NB.saveFile(name,content);return}
-  try{const a=document.createElement('a');a.href=typeof content==='string'?URL.createObjectURL(new Blob([content],{type})):content;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),600);toast('فایل ذخیره شد ✓')}catch(e){nativeCopy(String(content))}}
+  try{const a=document.createElement('a');a.href=typeof content==='string'?URL.createObjectURL(new Blob([content],{type})):content;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),600);toast('فایل ذخیره شد')}catch(e){nativeCopy(String(content))}}
 function gxStamp(){return toEn(todayS()).replace(/\D/g,'')}
 function gxExportSvg(){if(GX.view==='mat'||GX.view==='list'){GX.view='net';gxRender(0)}gxFile('shahr-circular-graph-'+gxStamp()+'.svg',gxSvgStr(),'image/svg+xml')}
 function gxExportPng(){if(GX.view==='mat'||GX.view==='list'){GX.view='net';gxRender(0)}const svg=gxSvgStr();const m=svg.match(/width="(\d+)" height="(\d+)"/);const w=+m[1],h=+m[2];const img=new Image();
@@ -4243,13 +4243,13 @@ tr.rf-red td{background:#FEF2F2!important}tr.rf-red td b{color:#B91C1C}tr.rf-ora
 #rfLive{margin:10px 0 2px}#rfLive:empty{display:none}
 @media print{.rfb,.dsec.rf-red,.dsec.rf-orange,tr.rf-red td,tr.rf-orange td,.st.red,.st.orange,.calc.rf-red,.rfb-h .ic,.rfb li:before{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}.rfb{break-inside:avoid}}`;document.head.appendChild(st)}
 function rfBox(L,opt){rfCss();opt=opt||{};
-  if(!L.length)return opt.okMsg?`<div class="rfb okb${opt.mini?' rfm':''}"><div class="rfb-h"><span class="ic">✓</span><div>${opt.okMsg}</div></div></div>`:'';
+  if(!L.length)return opt.okMsg?`<div class="rfb okb${opt.mini?' rfm':''}"><div class="rfb-h"><span class="ic">منطبق</span><div>${opt.okMsg}</div></div></div>`:'';
   const lv=rfLevel(L),nr=L.filter(f=>f.lv==='red').length,no=L.length-nr;
   const head=opt.title||(lv==='red'?'هشدار: درخواست مشتری با ضوابط/بخشنامه یا میانگین مغایرت دارد':'توجه: اطلاعات میانگین/شرایط تکمیل نیست');
   const sub=opt.sub!==undefined?opt.sub:((nr?fa(nr)+' مورد مغایرت':'')+(nr&&no?'، ':'')+(no?fa(no)+' مورد نیازمند بررسی':'')+(lv==='red'?' — پیش از ارائه به مشتری اصلاح یا از رکن مجاز استعلام شود':''));
   return `<div class="rfb ${lv==='red'?'':'orange'}${opt.mini?' rfm':''}" data-rf="${lv}"><div class="rfb-h"><span class="ic">!</span><div>${head}${sub?`<small>${sub}</small>`:''}</div></div><ul>${L.map(f=>`<li class="${f.lv}"><b>${f.t}</b>${f.d?' — '+f.d:''}</li>`).join('')}</ul></div>`}
 function rfSec(L,secs){return L.filter(f=>secs.includes(f.sec))}
-function rfTextLines(L){if(!L.length)return '';return (rfLevel(L)==='red'?'⛔ هشدار مغایرت با ضوابط/میانگین:':'⚠ توجه:')+'\n'+L.map(f=>(f.lv==='red'?'🔴 ':'🟠 ')+f.t+(f.d?': '+f.d:'')).join('\n')+'\n'}
+function rfTextLines(L){if(!L.length)return '';return (rfLevel(L)==='red'?'هشدار مغایرت با ضوابط/میانگین:':'توجه:')+'\n'+L.map(f=>(f.lv==='red'?'[مغایر] ':'[نیازمند بررسی] ')+f.t+(f.d?': '+f.d:'')).join('\n')+'\n'}
 /* mark report sections: placeholders <!--RF:x--> and class hooks */
 function rfApply(h,L){
   const put=(key,secs,title)=>{const S=rfSec(L,secs);h=h.split('<!--RF:'+key+'-->').join(S.length?rfBox(S,{mini:1,title:title||null,sub:''}):'');return S};
@@ -4401,7 +4401,7 @@ function smCss(){if(document.getElementById('smCss'))return;rfCss();rpCss();cons
 .sm-ci{display:flex;align-items:flex-start;gap:8px;padding:8px 2px;border-bottom:1px dashed #EEE9DF}.sm-ci .grow{font-size:12px;line-height:1.8}.sm-ci .grow small{display:block;font-size:10px;color:var(--ink2)}
 .sm-ci .seg3{display:flex;border:1px solid #E2DDD2;border-radius:9px;overflow:hidden;flex:none}.sm-ci .seg3 span{padding:4px 7px;font-size:10.5px;cursor:pointer;background:#fff}
 .sm-ci .seg3 span.on.r{background:#1E8A5A;color:#fff}.sm-ci .seg3 span.on.p{background:#EA580C;color:#fff}.sm-ci .seg3 span.on.n{background:#9CA3AF;color:#fff}
-.sm-ci.crit .grow b:before{content:'★ ';color:#DC2626}
+.sm-ci.crit .grow b:before{content:'* ';color:#DC2626}
 .sm-actions{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 10px}.sm-actions span{display:inline-flex;align-items:center;gap:4px;border:1.5px solid #E2DDD2;background:#fff;border-radius:20px;padding:4px 11px;font-size:11.5px;font-weight:700;cursor:pointer}
 .sm-actions span.hot{border-color:#DC2626;color:#B91C1C;background:#FEF2F2}
 @media print{.sm-actions,.sm-btns{display:none!important}}`;document.head.appendChild(st)}
@@ -4426,7 +4426,7 @@ function smEval(p){const r=analyzeX(p);let items=null;
   const lvl=items?Math.max(1,...items.map(x=>x.auth&&x.auth.first?x.auth.first.lvl:(x.auth?6:1))):(r.auth?(r.auth.first?r.auth.first.lvl:6):1);
   return {p,r,items,L,lv:rfLevel(L),red:L.filter(f=>f.lv==='red').length,top,R,E,auth,lvl,
     prod:items?items.map(x=>x.top?x.top.pr.t:x.t).join(' + '):(top?top.pr.t:'—'),rep:R&&R.rec?rpRecTxt(R):''}}
-function smStat(e){return e.lv==='red'?`<span class="sm-chip red">${fa(e.red)} مغایرت باقی است</span>`:e.lv==='orange'?'<span class="sm-chip orange">نیازمند بررسی</span>':'<span class="sm-chip green">✓ مطابق ضوابط و میانگین</span>'}
+function smStat(e){return e.lv==='red'?`<span class="sm-chip red">${fa(e.red)} مغایرت باقی است</span>`:e.lv==='orange'?'<span class="sm-chip orange">نیازمند بررسی</span>':'<span class="sm-chip green">مطابق ضوابط و میانگین</span>'}
 function smRound(a){return a>=10?Math.floor(a):a>=1?Math.floor(a*10)/10:Math.floor(a*100)/100}
 function smMaxAmt(p,lo,hi,strict){const ok=a=>{const e=smEval(Object.assign({},p,{amount:a}));return strict?!e.L.length:!e.red};
   if(!ok(Math.max(.05,lo)))return 0;let a=Math.max(.05,lo),b=hi;if(ok(b))return b;for(let i=0;i<18&&b-a>Math.max(.01,b*.002);i++){const m=(a+b)/2;if(ok(m))a=m;else b=m}const r=smRound(a);return ok(r)?r:a}
@@ -4505,7 +4505,7 @@ function smCmpRender(){const E=SM_CMP.sc.map((s,i)=>smEval(smCmpP(i)));window.SM
   const terms=['',6,12,18,24,36,48,60];const td=(i,h)=>`<td class="${i===best?'best':''}">${h}</td>`;
   const row=(lab,f)=>`<tr><td><b>${lab}</b></td>${E.map((e,i)=>td(i,f(e,i))).join('')}</tr>`;
   const html=`<div class="sm-hero"><b>${ICON('swap',18)} مقایسه هم‌زمان سناریوها</b><small>مبنا: ${SM_CMP.src}. مقادیر هر ستون را تغییر دهید؛ نتایج بلافاصله با ضوابط و میانگین بازمحاسبه می‌شود. ستون سبز = بهترین ترکیب انطباق، مرجع تصویب و مبلغ.</small></div>
-  <div class="card" style="padding:8px"><table class="tb smc"><tr><th style="width:25%">شاخص</th>${E.map((e,i)=>`<th class="${i===best?'best':''}">سناریو ${['الف','ب','ج'][i]}${i===best?' ★':''}</th>`).join('')}</tr>
+  <div class="card" style="padding:8px"><table class="tb smc"><tr><th style="width:25%">شاخص</th>${E.map((e,i)=>`<th class="${i===best?'best':''}">سناریو ${['الف','ب','ج'][i]}${i===best?' *':''}</th>`).join('')}</tr>
   <tr><td><b>مبلغ</b><small>میلیارد ریال</small></td>${SM_CMP.sc.map((s,i)=>td(i,`<input inputmode="decimal" value="${fa(s.amount)}" oninput="smCmpSet(${i},'amount',this)">`)).join('')}</tr>
   <tr><td><b>مدت</b></td>${SM_CMP.sc.map((s,i)=>td(i,`<select onchange="smCmpSet(${i},'term',this)">${terms.map(t=>`<option value="${t}"${+t===+s.term?' selected':''}>${t?fa(t)+' ماه':'خودکار'}</option>`).join('')}</select>`)).join('')}</tr>
   <tr><td><b>وثیقه</b></td>${SM_CMP.sc.map((s,i)=>td(i,`<select onchange="smCmpSet(${i},'coll',this)">${['1','2','3'].map(c=>`<option value="${c}"${c===String(s.coll)?' selected':''}>${collTxt(c)}</option>`).join('')}</select>`)).join('')}</tr>
@@ -4557,17 +4557,17 @@ function smQShow(){const Z=SM_QZ;if(Z.i>=Z.qs.length){smQEnd();return}const q=Z.
 function smQMark(id,ok){const S=smQLoad();const s=S.seen[id]=S.seen[id]||{n:0,c:0,b:0};s.n++;if(ok){s.c++;s.b=Math.min(5,(s.b||0)+1)}else s.b=0;s.t=Date.now();store.set('sca_quiz',S)}
 function smQAns(j){const Z=SM_QZ,q=Z.qs[Z.i];const ok=j===q.a;if(ok)Z.ok++;else Z.wrong.push(q);smQMark(q.id,ok);
   q.opts.forEach((o,k)=>{const b=$('#smo'+k);b.disabled=true;if(k===q.a)b.classList.add('ok');else if(k===j)b.classList.add('no')});
-  $('#smQx').innerHTML=`<div class="note ${ok?'ok':'warn'}" style="margin-top:8px"><b>${ok?'✓ درست':'✗ پاسخ صحیح: '+['الف','ب','ج','د'][q.a]+') '+smEsc(q.opts[q.a])}</b><small>${q.exp?smEsc(q.exp)+' — ':''}منبع: ${smEsc(q.src)}</small></div><div class="sm-btns"><button class="btn pri sm" onclick="SM_QZ.i++;smQShow()">${Z.i+1<Z.qs.length?'سؤال بعدی ‹':'مشاهده نتیجه'}</button></div>`}
+  $('#smQx').innerHTML=`<div class="note ${ok?'ok':'warn'}" style="margin-top:8px"><b>${ok?'درست':'رد پاسخ صحیح: '+['الف','ب','ج','د'][q.a]+') '+smEsc(q.opts[q.a])}</b><small>${q.exp?smEsc(q.exp)+' — ':''}منبع: ${smEsc(q.src)}</small></div><div class="sm-btns"><button class="btn pri sm" onclick="SM_QZ.i++;smQShow()">${Z.i+1<Z.qs.length?'سؤال بعدی ‹':'مشاهده نتیجه'}</button></div>`}
 function smQEnd(){const Z=SM_QZ;const S=smQLoad();S.hist.unshift({t:Date.now(),s:Z.ok,n:Z.qs.length,topic:Z.topic});S.hist=S.hist.slice(0,30);store.set('sca_quiz',S);const pc=Math.round(Z.ok/Z.qs.length*100);
   smRoot('نتیجه آزمون','',`<div class="sm-card" style="text-align:center"><div class="sm-ring" style="margin:4px auto 8px;background:conic-gradient(${pc>=70?'#1E8A5A':pc>=50?'#C9A24B':'#DC2626'} ${pc*3.6}deg,#EEE9DF 0)"><i>${fa(pc)}٪</i></div><b>${fa(Z.ok)} پاسخ درست از ${fa(Z.qs.length)}</b><small style="display:block;color:var(--ink2);margin-top:4px">${pc>=80?'عالی! تسلط خوبی دارید.':pc>=50?'خوب است؛ موارد نادرست را مرور کنید.':'نیاز به مرور بیشتر؛ فلش‌کارت‌ها را تمرین کنید.'}</small></div>
-  ${Z.wrong.length?`<div class="sm-g">مرور پاسخ‌های نادرست</div>${Z.wrong.map(q=>`<div class="sm-card"><small>${smEsc(q.q)}</small><b style="display:block;color:#1E8A5A;margin-top:4px">✓ ${smEsc(q.opts[q.a])}</b><small style="color:var(--ink2);font-size:10px">منبع: ${smEsc(q.src)}</small></div>`).join('')}`:''}
+  ${Z.wrong.length?`<div class="sm-g">مرور پاسخ‌های نادرست</div>${Z.wrong.map(q=>`<div class="sm-card"><small>${smEsc(q.q)}</small><b style="display:block;color:#1E8A5A;margin-top:4px">${smEsc(q.opts[q.a])}</b><small style="color:var(--ink2);font-size:10px">منبع: ${smEsc(q.src)}</small></div>`).join('')}`:''}
   <div class="sm-btns"><button class="btn pri sm" onclick="smQStart('${Z.topic}')">آزمون جدید</button><button class="btn ghost sm" onclick="smQuiz()">بازگشت به مربی</button></div>`)}
 let SM_FC=null;
 function smFlash(){const Q=smBank();const S=smQLoad();const now=Date.now();const due=Q.slice().sort((a,b)=>{const x=S.seen[a.id]||{b:0,t:0},y=S.seen[b.id]||{b:0,t:0};return (x.b-y.b)||(x.t-y.t)});SM_FC={q:due.slice(0,20),i:0,know:0};smFcShow()}
 function smFcShow(){const F=SM_FC;if(F.i>=F.q.length){smToastBack('مرور '+fa(F.q.length)+' کارت تمام شد؛ '+fa(F.know)+' کارت را بلد بودید');return}const q=F.q[F.i];const b=(smQLoad().seen[q.id]||{}).b||0;
   smRoot('فلش‌کارت','کارت '+fa(F.i+1)+' از '+fa(F.q.length),`<div class="sm-prog"><i style="width:${F.i/F.q.length*100}%"></i></div><small style="color:var(--ink2)">جعبه ${fa(b+1)}، ${SM_TOPIC[q.topic]}</small>
   <div class="sm-flash" onclick="$('#smFa').style.display='block';$('#smFb').style.display='flex';this.querySelector('.hint').style.display='none'"><div class="sm-q" style="margin:0">${smEsc(q.q)}</div><small class="hint" style="color:var(--ink2);margin-top:10px">برای دیدن پاسخ لمس کنید</small><div class="a" id="smFa" style="display:none">${smEsc(q.opts[q.a])}<small style="display:block;font-size:10px;font-weight:500;color:var(--ink2);margin-top:6px">${smEsc(q.src)}</small></div></div>
-  <div class="sm-btns" id="smFb" style="display:none"><button class="btn ghost sm" onclick="smQMark('${q.id}',false);SM_FC.i++;smFcShow()">✗ بلد نبودم</button><button class="btn pri sm" onclick="smQMark('${q.id}',true);SM_FC.know++;SM_FC.i++;smFcShow()">✓ بلد بودم</button></div>`)}
+  <div class="sm-btns" id="smFb" style="display:none"><button class="btn ghost sm" onclick="smQMark('${q.id}',false);SM_FC.i++;smFcShow()">رد بلد نبودم</button><button class="btn pri sm" onclick="smQMark('${q.id}',true);SM_FC.know++;SM_FC.i++;smFcShow()">بلد بودم</button></div>`)}
 function smToastBack(msg){toast(msg);smQuiz()}
 
 /* ---------- 5) مصاحبه گفتگویی ---------- */
@@ -4607,8 +4607,8 @@ function smIvSet(k,v){const p=SM_IV.p;if(k.startsWith('svc:')){const n=k.slice(4
   else if(k==='prefTerm'){p.prefTerm=+v||0}else if(k==='avgAmt'){p.avgAmt=v||0;if(!(v>0))p.avg='none';else if(p.avg==='none')p.avg='lt3'}else p[k]=v}
 function smIvTip(k){const p=SM_IV.p;if(!['amount','avgAmt','avg','prefTerm','ctl','sales'].includes(k)&&!k.startsWith('svc:'))return null;if(!(p.amount>0))return null;
   if(k.startsWith('svc:')&&smIvCur()&&smIvCur().k.startsWith('svc:'))return null;
-  const e=smEval(p);if(!e.L.length)return k==='ctl'?null:['تا اینجا مغایرتی دیده نمی‌شود ✓ — طرح محتمل: '+e.prod,'green'];
-  const f=e.L[0];return [(f.lv==='red'?'⛔ ':'⚠ ')+f.t+(f.d?': '+f.d:''),f.lv==='red'?'red':'']}
+  const e=smEval(p);if(!e.L.length)return k==='ctl'?null:['تا اینجا مغایرتی دیده نمی‌شود — طرح محتمل: '+e.prod,'green'];
+  const f=e.L[0];return [(f.lv==='red'?'[مغایر] ':'[هشدار] ')+f.t+(f.d?': '+f.d:''),f.lv==='red'?'red':'']}
 function smIvAns(label,val){const st=smIvCur();if(!st)return;smIvSet(st.k,val);const t=smIvTip(st.k);SM_IV.log.push({k:st.k,q:st.q,a:label,v:val,tip:t&&t[0],tc:t&&t[1]});SM_IV.sel=[];smIvRender()}
 function smIvNum(){const v=pnum(($('#smIvIn')||{}).value||'');if(!(v>0)){toast('عدد معتبر وارد کنید');return}smIvAns(fa(v)+' میلیارد ریال',v)}
 function smIvTog(v){const a=SM_IV.sel,i=a.indexOf(v);i>=0?a.splice(i,1):a.push(v);smIvRender()}
@@ -4653,7 +4653,7 @@ function smKpi(){const cases=store.get('sca_cases',[]);
   if(F.total)ins.push('نرخ انجام پیگیری‌ها: '+fa(Math.round(F.done/F.total*100))+'٪'+(F.over?' — '+fa(F.over)+' مورد معوق است.':'.'));
   const html=`<div class="sm-hero"><b>${ICON('pie',18)} داشبورد عملکرد کارشناس</b><small>بر اساس ${fa(n)} پرونده بایگانی؛ وضعیت هر پرونده با ضوابط جاری دوباره ارزیابی شده است.</small></div>
   <div class="sm-kpis"><div><b>${fa(n)}</b><small>پرونده</small></div><div><b>${bn(tot)}</b><small>جمع مبالغ</small></div><div><b>${bn(tot/n)}</b><small>میانگین مبلغ</small></div><div><b>${fa(cases.filter(c=>mk(c.date)===months[months.length-1]).length)}</b><small>پرونده ماه جاری</small></div></div>
-  <div class="sm-card"><h5>وضعیت انطباق پرونده‌ها</h5><div class="sm-score"><div class="sm-ring" style="background:conic-gradient(#DC2626 0 ${pr*3.6}deg,#EA580C 0 ${(pr+po)*3.6}deg,#1E8A5A 0)"><i>${fa(Math.round(lv.green/n*100))}٪</i></div><div class="grow"><div class="sm-bar"><span>🟢 مطابق</span><b>${fa(lv.green)}</b></div><div class="sm-bar"><span>🟠 نیازمند بررسی</span><b>${fa(lv.orange)}</b></div><div class="sm-bar"><span>🔴 مغایر</span><b>${fa(lv.red)}</b></div></div></div></div>
+  <div class="sm-card"><h5>وضعیت انطباق پرونده‌ها</h5><div class="sm-score"><div class="sm-ring" style="background:conic-gradient(#DC2626 0 ${pr*3.6}deg,#EA580C 0 ${(pr+po)*3.6}deg,#1E8A5A 0)"><i>${fa(Math.round(lv.green/n*100))}٪</i></div><div class="grow"><div class="sm-bar"><span>[مطابق] مطابق</span><b>${fa(lv.green)}</b></div><div class="sm-bar"><span>[نیازمند بررسی] نیازمند بررسی</span><b>${fa(lv.orange)}</b></div><div class="sm-bar"><span>[مغایر] مغایر</span><b>${fa(lv.red)}</b></div></div></div></div>
   ${ins.length?`<div class="note info"><b>بینش‌های خودکار</b><small>${ins.map(s=>'• '+s).join('<br>')}</small></div>`:''}
   <div class="sm-card"><h5>روند ماهانه پرونده‌ها</h5><div class="sm-cols">${byM.map(v=>`<div><b>${fa(v)}</b><i style="height:${Math.round(v/mx*85)}%"></i></div>`).join('')}</div><div class="sm-colx">${months.map(k=>`<span>${fa(k.slice(2))}</span>`).join('')}</div></div>
   <div class="sm-card"><h5>طرح‌های پیشنهادی پرتکرار</h5>${bars(prods,'#1F5F8B')}</div>
@@ -4673,7 +4673,7 @@ function smFupAdd(o){const L=smFupList();L.unshift(Object.assign({id:Date.now()+
 let SM_FD=1;
 function smFup(){const L=smFupList(),t=smDay(0);const sg=smFupSuggest();
   const grp=[['معوق',L.filter(x=>!x.done&&x.due<t),'over'],['امروز',L.filter(x=>!x.done&&x.due===t),'today'],['آینده',L.filter(x=>!x.done&&x.due>t).sort((a,b)=>a.due<b.due?-1:1),''],['انجام‌شده',L.filter(x=>x.done).slice(0,15),'done']];
-  const row=(x,c)=>`<div class="sm-task ${c}"><span class="ck" onclick="smFupTog(${x.id})">${x.done?'✓':''}</span><div class="grow"><b>${smEsc(x.t)}</b><small><span class="sm-chip gray" style="background:${SM_FK[x.kind][1]}22;color:${SM_FK[x.kind][1]}">${SM_FK[x.kind][0]}</span>${x.cust?smEsc(x.cust)+'، ':''}${x.caseNo?'پرونده '+fa(x.caseNo)+'، ':''}${smDueTxt(x.due)}</small></div>${x.done?'':`<button class="ib2" onclick="smFupSnooze(${x.id})">+۱ روز</button>`}<button class="ib2" onclick="smFupDel(${x.id})">${ICON('trash',13)}</button></div>`;
+  const row=(x,c)=>`<div class="sm-task ${c}"><span class="ck" onclick="smFupTog(${x.id})">${x.done?'منطبق':''}</span><div class="grow"><b>${smEsc(x.t)}</b><small><span class="sm-chip gray" style="background:${SM_FK[x.kind][1]}22;color:${SM_FK[x.kind][1]}">${SM_FK[x.kind][0]}</span>${x.cust?smEsc(x.cust)+'، ':''}${x.caseNo?'پرونده '+fa(x.caseNo)+'، ':''}${smDueTxt(x.due)}</small></div>${x.done?'':`<button class="ib2" onclick="smFupSnooze(${x.id})">+۱ روز</button>`}<button class="ib2" onclick="smFupDel(${x.id})">${ICON('trash',13)}</button></div>`;
   const html=`<div class="sm-hero"><b>${ICON('calc',18)} پیگیری و یادآور</b><small>کارهای پیگیری پرونده‌ها با سررسید؛ موارد معوق قرمز و موارد امروز نارنجی نمایش داده می‌شوند و در «خلاصه روز» و صفحه اصلی هم دیده می‌شوند.</small></div>
   <div class="card"><div class="fl">عنوان پیگیری</div><input class="inp" id="smFt" placeholder="مثلاً تماس برای دریافت صورت مالی حسابرسی‌شده">
    <div class="sm-in"><div><div class="fl">مشتری</div><input class="inp" id="smFc" placeholder="اختیاری" value="${LAST&&LAST.p&&LAST.p.cust?smEsc(LAST.p.cust):''}"></div><div><div class="fl">نوع</div><select class="inp" id="smFk">${Object.entries(SM_FK).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select></div></div>
@@ -4683,7 +4683,7 @@ function smFup(){const L=smFupList(),t=smDay(0);const sg=smFupSuggest();
   ${grp.map(g=>g[1].length?`<div class="sm-g">${g[0]} (${fa(g[1].length)})</div>${g[1].map(x=>row(x,g[2])).join('')}`:'').join('')||'<div class="sm-card"><small>پیگیری ثبت نشده است.</small></div>'}
   ${L.length?`<div class="sm-btns"><button class="btn ghost sm" onclick="smFupCopy()">${ICON('copy',14)} کپی فهرست پیگیری‌ها</button></div>`:''}`;
   window.SM_SG=sg;smRoot('پیگیری و یادآور',fa(L.filter(x=>!x.done).length)+' مورد باز',html)}
-function smFupNew(){const t=($('#smFt').value||'').trim();if(!t){toast('عنوان پیگیری را وارد کنید');return}smFupAdd({t,cust:$('#smFc').value.trim(),kind:$('#smFk').value,due:smDay(SM_FD),caseNo:LAST&&LAST.meta?LAST.meta.no:''});toast('پیگیری ثبت شد ✓');smFup()}
+function smFupNew(){const t=($('#smFt').value||'').trim();if(!t){toast('عنوان پیگیری را وارد کنید');return}smFupAdd({t,cust:$('#smFc').value.trim(),kind:$('#smFk').value,due:smDay(SM_FD),caseNo:LAST&&LAST.meta?LAST.meta.no:''});toast('پیگیری ثبت شد');smFup()}
 function smFupTog(id){const L=smFupList();const x=L.find(y=>y.id===id);if(x){x.done=!x.done;x.doneAt=x.done?Date.now():null}smFupSave(L);smFup()}
 function smFupDel(id){smFupSave(smFupList().filter(x=>x.id!==id));smFup()}
 function smFupSnooze(id){const L=smFupList();const x=L.find(y=>y.id===id);if(x){const d=new Date(Math.max(new Date(x.due+'T12:00:00'),new Date(smDay(0)+'T12:00:00')).valueOf()+864e5);x.due=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}smFupSave(L);smFup()}
@@ -4694,8 +4694,8 @@ function smFupSuggest(){if(!LAST||!LAST.p||!LAST.r)return [];const p=LAST.p,L=LA
   if(p.ptype==='legal'&&!p.audited&&p.amount>pv('auditThr'))out.push({t:'دریافت صورت مالی حسابرسی‌شده'+(c?' «'+c+'»':''),kind:'docs',d:7});
   out.push({t:'تماس پیگیری نتیجه پیشنهاد'+(c?' با «'+c+'»':''),kind:'call',d:7});
   return out.filter(s=>!has(s.t)).map(s=>Object.assign(s,{cust:c,caseNo:LAST.meta?LAST.meta.no:''}))}
-function smFupSg(i){const s=(window.SM_SG||[])[i];if(!s)return;smFupAdd({t:s.t,kind:s.kind,cust:s.cust,caseNo:s.caseNo,due:smDay(s.d)});toast('اضافه شد ✓');smFup()}
-function smFupSgAll(){(window.SM_SG||[]).forEach(s=>smFupAdd({t:s.t,kind:s.kind,cust:s.cust,caseNo:s.caseNo,due:smDay(s.d)}));toast('همه پیشنهادها اضافه شد ✓');smFup()}
+function smFupSg(i){const s=(window.SM_SG||[])[i];if(!s)return;smFupAdd({t:s.t,kind:s.kind,cust:s.cust,caseNo:s.caseNo,due:smDay(s.d)});toast('اضافه شد');smFup()}
+function smFupSgAll(){(window.SM_SG||[]).forEach(s=>smFupAdd({t:s.t,kind:s.kind,cust:s.cust,caseNo:s.caseNo,due:smDay(s.d)}));toast('همه پیشنهادها اضافه شد');smFup()}
 function smFupCopy(){const L=smFupList().filter(x=>!x.done).sort((a,b)=>a.due<b.due?-1:1);copyText('فهرست پیگیری‌ها — '+shamsi()+'\n'+L.map(x=>'• '+x.t+(x.cust?' ('+x.cust+')':'')+' — '+smDueTxt(x.due)).join('\n'))}
 
 /* ---------- 9) چک‌لیست هوشمند مدارک ---------- */
@@ -4720,11 +4720,11 @@ function smChk(key){const cases=store.get('sca_cases',[]);let src=null;
   if(!src.r){const e=smEval(src.p);src.r=e.r;src.items=e.items}
   const items=smChkItems(src.p,src.r,src.items);const all=store.get('sca_chk',{});const st=all[src.key]||{s:{}};SM_CK={src,items,st};
   const done=items.filter((x,i)=>st.s[i]==='r'||st.s[i]==='n').length,miss=items.filter((x,i)=>x.crit&&st.s[i]!=='r'&&st.s[i]!=='n');const pc=Math.round(done/items.length*100);
-  const html=`<div class="sm-hero"><b>${ICON('check',18)} چک‌لیست هوشمند مدارک</b><small>${smEsc(src.title)} — فهرست بر اساس طرح منتخب، نوع متقاضی، وثیقه، مبلغ و میانگین ساخته شده است. ★ = الزامی</small></div>
+  const html=`<div class="sm-hero"><b>${ICON('check',18)} چک‌لیست هوشمند مدارک</b><small>${smEsc(src.title)} — فهرست بر اساس طرح منتخب، نوع متقاضی، وثیقه، مبلغ و میانگین ساخته شده است. * = الزامی</small></div>
   <div class="sm-card"><div class="fl" style="margin-top:0">پرونده</div><select class="inp" onchange="smChk(this.value)">${LAST&&LAST.p?`<option value="cur">گزارش فعلی</option>`:''}${cases.map(c=>`<option value="${c.id}"${src.key==='c'+c.id?' selected':''}>${smEsc(c.cust||c.title)} — ${fa(c.no)}</option>`).join('')}</select></div>
-  <div class="sm-card"><div class="sm-score"><div class="sm-ring" style="background:conic-gradient(${pc>=100?'#1E8A5A':miss.length?'#EA580C':'#C9A24B'} ${pc*3.6}deg,#EEE9DF 0)"><i>${fa(pc)}٪</i></div><div class="grow"><b>${fa(done)} از ${fa(items.length)} مورد تعیین تکلیف شده</b><small style="display:block;font-size:11px;color:${miss.length?'#B91C1C':'#14532D'}">${miss.length?fa(miss.length)+' مدرک الزامی هنوز دریافت نشده است':'همه مدارک الزامی دریافت شده است ✓'}</small></div></div></div>
+  <div class="sm-card"><div class="sm-score"><div class="sm-ring" style="background:conic-gradient(${pc>=100?'#1E8A5A':miss.length?'#EA580C':'#C9A24B'} ${pc*3.6}deg,#EEE9DF 0)"><i>${fa(pc)}٪</i></div><div class="grow"><b>${fa(done)} از ${fa(items.length)} مورد تعیین تکلیف شده</b><small style="display:block;font-size:11px;color:${miss.length?'#B91C1C':'#14532D'}">${miss.length?fa(miss.length)+' مدرک الزامی هنوز دریافت نشده است':'همه مدارک الزامی دریافت شده است'}</small></div></div></div>
   <div class="card">${items.map((x,i)=>`<div class="sm-ci${x.crit?' crit':''}"><div class="grow"><b>${smEsc(x.t)}</b><small>${smEsc(x.why)}</small></div><div class="seg3">${[['r','دریافت'],['p','در انتظار'],['n','ندارد']].map(o=>`<span class="${o[0]}${(st.s[i]||'p')===o[0]?' on':''}" onclick="smChkSet(${i},'${o[0]}')">${o[1]}</span>`).join('')}</div></div>`).join('')}</div>
-  <div class="sm-btns"><button class="btn pri sm" onclick="smChkMsg()">${ICON('share',14)} پیام کسری مدارک برای مشتری</button><button class="btn ghost sm" onclick="smFupAdd({t:'پیگیری کسری مدارک «${smEsc(src.title).replace(/'/g,'')}»',kind:'docs',due:smDay(3)});toast('پیگیری ثبت شد ✓')">افزودن پیگیری</button></div>`;
+  <div class="sm-btns"><button class="btn pri sm" onclick="smChkMsg()">${ICON('share',14)} پیام کسری مدارک برای مشتری</button><button class="btn ghost sm" onclick="smFupAdd({t:'پیگیری کسری مدارک «${smEsc(src.title).replace(/'/g,'')}»',kind:'docs',due:smDay(3)});toast('پیگیری ثبت شد')">افزودن پیگیری</button></div>`;
   smRoot('چک‌لیست هوشمند مدارک',fa(pc)+'٪ تکمیل',html)}
 function smChkSet(i,v){const K=SM_CK;const all=store.get('sca_chk',{});const st=all[K.src.key]=all[K.src.key]||{s:{}};st.s[i]=v;st.t=Date.now();store.set('sca_chk',all);smChk(K.src.key.startsWith('c')?K.src.key.slice(1):'cur')}
 function smChkMsg(){const K=SM_CK;const miss=K.items.filter((x,i)=>(K.st.s[i]||'p')==='p');const name=K.src.p.cust?K.src.p.cust+' محترم':'مشتری گرامی';
@@ -4891,7 +4891,7 @@ function fnParse(text,opt){opt=opt||{};const res={hit:[],miss:[],unit:null};cons
     res.hit.push({k:m[0],l:L,v:nums.slice(0,3).map(x=>x.v)})});return res}
 function fnPasteApply(){const ta=$('#fnPaste');if(!ta)return;const F=fnN();const R=fnParse(ta.value,{ny:3,rev:$('#fnRev')&&$('#fnRev').checked});if(!R.hit.length){toast('سطری قابل تشخیص نبود');return}
   const used={};R.hit.forEach(h=>{if(used[h.k])return;used[h.k]=1;h.v.forEach((v,i)=>{F.Y[i][h.k]=v})});const maxN=Math.max(...R.hit.map(h=>h.v.length));F.ny=Math.max(F.ny,Math.min(3,maxN));if(R.unit)F.unit=R.unit;
-  F.pasteMsg='✓ '+fa(Object.keys(used).length)+' قلم تشخیص داده شد'+(R.miss.length?'؛ '+fa(R.miss.length)+' سطر ناشناخته: '+R.miss.slice(0,4).join('، ')+(R.miss.length>4?' …':''):'');F.paste=false;smFin()}
+  F.pasteMsg=''+fa(Object.keys(used).length)+' قلم تشخیص داده شد'+(R.miss.length?'؛ '+fa(R.miss.length)+' سطر ناشناخته: '+R.miss.slice(0,4).join('، ')+(R.miss.length>4?' …':''):'');F.paste=false;smFin()}
 
 /* ---------- نمونه آموزشی، ذخیره و بازیابی ---------- */
 function fnSample(){SM_FIN=Object.assign(fnBlank(),{cust:'شرکت نمونه صنایع پارس (آموزشی)',sector:'production',audited:true,opinion:'ok',ny:3,fy:String((fnCY()||1405)-1),
@@ -5020,7 +5020,7 @@ function fnText(X){const F=SM_FIN,c=X.c;const nl='\n';const L=[];const ok=X.R.fi
   L.push('');L.push('۱) خلاصه: فروش '+bn(c.sales||0)+(X.p&&X.p.sales?' ('+fnFmt('g',c.sales/X.p.sales-1)+' نسبت به سال قبل)':'')+'، سود خالص '+bn(c.np||0)+'، جمع دارایی '+bn(c.ta||0)+' و حقوق مالکانه '+bn(c.eq||0)+'.'+(X.score!=null?' امتیاز تحلیلی '+fa(X.score)+' از ۱۰۰ (رتبه '+X.grade+').':'')+(X.z?' Z″ آلتمن '+num(X.z.z,2)+' ('+(X.z.zone==='ok'?'امن':X.z.zone==='warn'?'خاکستری':'درماندگی')+').':''));
   L.push('');L.push('۲) نقاط قوت: '+(ok.length?ok.slice(0,6).map(r=>r.l+' '+fnFmt(r.u,r.v[0])).join('، '):'نقطه قوت شاخصی شناسایی نشد')+'.');
   L.push('۳) نقاط ضعف: '+(bad.length?bad.map(r=>r.l+' '+fnFmt(r.u,r.v[0])).join('، '):'ضعف جدی در نسبت‌ها مشاهده نشد')+'.');
-  L.push('');L.push('۴) انطباق با ضوابط: '+(red.length?red.map(f=>'⛔ '+f.t+' — '+f.d).join(nl):'مغایرتی با ضوابط بارگذاری‌شده شناسایی نشد.'));
+  L.push('');L.push('۴) انطباق با ضوابط: '+(red.length?red.map(f=>''+f.t+' — '+f.d).join(nl):'مغایرتی با ضوابط بارگذاری‌شده شناسایی نشد.'));
   if(ora.length){L.push('۵) هشدارهای تحلیلی:');ora.forEach(f=>L.push('• '+f.t+' — '+f.d))}
   L.push('');L.push('۶) ظرفیت و مبلغ: '+(X.cap.wc!=null?'سقف سرمایه در گردش طبق ضوابط '+bn(X.cap.wc)+'؛ ':'')+(X.need?'نیاز تحلیلی افزوده '+bn(X.need.inc)+' (چرخه '+fa(Math.round(X.need.ccc))+' روز)؛ ':'')+(X.cov&&X.cov.ratio!=null?X.cov.lab+' '+num(X.cov.ratio,2)+'؛ ':'')+(X.rec?'مبلغ پیشنهادی تحلیلی '+bn(X.rec.amt)+' (قید: '+X.rec.bind+').':''));
   const R=fnXv('req');if(R)L.push('   درخواست مشتری '+bn(R)+(X.rec&&R>X.rec.amt+1e-9?' بیش از ظرفیت تحلیلی است'+(X.cap.wc!=null&&R>X.cap.wc&&F.X.kind==='wc'?'؛ پیشنهاد: سرمایه در گردش تا '+bn(X.cap.wc)+' و مازاد از طریق اوراق گام/برات الکترونیکی':'؛ کاهش مبلغ، افزایش مدت یا تقویت وثایق پیشنهاد می‌شود'):' در محدوده ظرفیت تحلیلی است')+'.');
@@ -5045,7 +5045,7 @@ function fnReportCard(){try{if(!LAST||!LAST.p||LAST.p.ptype!=='legal')return '';
   const rows=[['امتیاز / رتبه تحلیلی',s.score!=null?fa(s.score)+' از ۱۰۰ — رتبه '+s.grade:'—'],['نسبت جاری / مالکانه',(s.cur!=null?num(s.cur,2):'—')+' / '+(s.eqr!=null?fnPct(s.eqr,0):'—')],s.dscr?[s.dscr.lab,num(s.dscr.v,2)]:null,s.z?['Z″ آلتمن',num(s.z.z,2)+' ('+(s.z.zone==='ok'?'امن':s.z.zone==='warn'?'خاکستری':'درماندگی')+')']:null,
     s.capwc!=null?['سقف سرمایه در گردش (صورت مالی)',bn(s.capwc)]:null,s.rec!=null?['مبلغ پیشنهادی تحلیلی',bn(s.rec)+' — قید: '+s.bind]:null].filter(Boolean);
   return `<div class="fn-rc"><h6>خلاصه تحلیل صورت‌های مالی${s.fy?' — سال مالی '+fa(s.fy):''}${s.audited?' (حسابرسی‌شده)':''}</h6><table>${rows.map(r=>`<tr><td style="width:46%">${r[0]}</td><td><b>${st(r[1])}</b></td></tr>`).join('')}</table>
-   ${s.red.length?`<div style="color:#B91C1C;font-size:11px;margin-top:4px">⛔ ${s.red.join('، ')}</div>`:''}${s.ora.length?`<div style="color:#9A3412;font-size:10.5px;margin-top:2px">🟠 ${s.ora.slice(0,5).join('، ')}</div>`:''}</div>`}catch(e){return ''}}
+   ${s.red.length?`<div style="color:#B91C1C;font-size:11px;margin-top:4px">${s.red.join('، ')}</div>`:''}${s.ora.length?`<div style="color:#9A3412;font-size:10.5px;margin-top:2px">[نیازمند بررسی] ${s.ora.slice(0,5).join('، ')}</div>`:''}</div>`}catch(e){return ''}}
 function fnQuiz(mk){const S='ضوابط و مقررات اعتباری ۱۴۰۵';
   mk('f_wcT','fin','سقف تسهیلات سرمایه در گردش شرکت‌های بازرگانی، خدماتی و پیمانکاری حداکثر چند درصد «بالاترین فروش» مندرج در صورت‌های مالی حسابرسی‌شده سه سال گذشته است؟',fa(pv('wcTrade'))+'٪',['۵۰٪','۷۰٪','۸۰٪','۹۰٪','۱۰۰٪'],S+' — ص ۳۴','برای شرکت جدید: درصد مشابه از پیش‌بینی فروش سال اول');
   mk('f_wcP','fin','سقف تسهیلات سرمایه در گردش واحدهای تولیدی فعال حداکثر چند درصد فروش سال گذشته است؟',fa(pv('wcProd'))+'٪',['۶۰٪','۷۰٪','۸۰٪','۱۰۰٪','۱۲۰٪'],S+' — ص ۳۴','واحد تولیدی جدید یا دارای طرح توسعه: همین درصد از پیش‌بینی فروش سال اول');
@@ -5114,7 +5114,7 @@ function acCalc(){const o=$('#acOut');if(!o)return;const X=acRes();const {ms,row
   const badH=bad.length?rfBox(bad.map(b=>({lv:'red',sec:'avg',t:'ناسازگاری معدل '+fa(b.k)+' ماهه با معدل '+fa(b.k-1)+' ماهه',d:'موجودی ضمنی ماه '+fa(b.k)+' منفی است ('+num(b.m,2)+')؛ ارقام را با گزارش سامانه مدیریت پرونده الکترونیکی کنترل کنید (ضوابط ۱۴۰۵ ب ۱.۳ ص ۱۲)'})),{mini:1,title:'ارقام معدل ناسازگار است — پیش از استفاده اصلاح شود',sub:'معدل دوره بلندتر با معدل دوره کوتاه‌تر هم‌خوانی ندارد'}):'';
   o.innerHTML=`${badH}${best?`<div class="res"><small>بیشترین تسهیلات قابل پرداخت از محل معدل</small><div class="big">${bn(best.cap)}</div><small>معدل ${fa(best.k)} ماهه = ${bn(best.avg)} × ضریب ${num(best.r.v,2)} — ${avShort(best.r)}</small></div>`:''}
    ${req&&X.n?(okR.length?`<div class="note ok" style="font-size:11.5px">مبلغ ${bn(req)} با معدل‌گیری ${okR.map(r=>fa(r.k)).join('، ')} ماهه پوشش داده می‌شود.</div>`:`<div class="note warn" style="font-size:11.5px">مبلغ ${bn(req)} با هیچ دوره‌ای پوشش داده نمی‌شود${best?' (حداکثر '+bn(best.cap)+')':''}.</div>`):''}${plan}
-   <div class="card"><table class="tb fn-t ac-t"><tr><th style="width:21%">دوره معدل</th><th>معدل</th><th style="width:15%">ضریب</th><th>سقف تسهیلات${req?' / معدل لازم':''}</th></tr>${rows.map(r=>`<tr class="${best&&r.k===best.k?'hi':''}${r.avg==null?' dim':''}"><td>${fa(r.k)} ماهه</td><td class="n">${r.avg!=null?num(r.avg,2):'—'}</td><td class="n">${num(r.r.v,2)}</td><td class="n">${r.cap!=null?num(r.cap,2)+(req&&r.cap>=req-1e-9?' ✓':''):'—'}${req?`<small style="display:block;font-size:9.5px;color:${r.avg!=null&&r.avg>=r.need-1e-9?'#14532D':'#9A3412'}">لازم: ${num(r.need,2)}</small>`:''}</td></tr>`).join('')}</table>
+   <div class="card"><table class="tb fn-t ac-t"><tr><th style="width:21%">دوره معدل</th><th>معدل</th><th style="width:15%">ضریب</th><th>سقف تسهیلات${req?' / معدل لازم':''}</th></tr>${rows.map(r=>`<tr class="${best&&r.k===best.k?'hi':''}${r.avg==null?' dim':''}"><td>${fa(r.k)} ماهه</td><td class="n">${r.avg!=null?num(r.avg,2):'—'}</td><td class="n">${num(r.r.v,2)}</td><td class="n">${r.cap!=null?num(r.cap,2)+(req&&r.cap>=req-1e-9?'':''):'—'}${req?`<small style="display:block;font-size:9.5px;color:${r.avg!=null&&r.avg>=r.need-1e-9?'#14532D':'#9A3412'}">لازم: ${num(r.need,2)}</small>`:''}</td></tr>`).join('')}</table>
    <div class="fn-mini">جدول ${fa(AV_NO[AC.kind][AC.dep])} — ${AV_DEP[AC.dep]}، ${AC.kind==='dein'?fa(AC.n)+' ماه تا سررسید':'مدت '+fa(AC.n)+' ماه'}. سقف = معدل × ضریب (تسهیلات بیش از ${fa(pv('avgCoefThr'))} میلیارد ریال: حداکثر ضریب ${fa(pv('avgCoefMax'))} — بند ۲۴ بخشنامه ۵۹۲۵۱). معدل = حداقل مانده روزانه سپرده در دوره (ضوابط ۱۴۰۵ فصل ۳، ص ۱۲).</div></div>
    ${ms.length?`<div class="sm-card"><h5>بینش گردش حساب</h5>${ins.map(t=>`<div style="font-size:11.5px;line-height:1.9">• ${t}</div>`).join('')}<div style="margin-top:6px">${fnBars(ms)}</div><div class="fn-mini" style="display:flex;justify-content:space-between"><span>${fa(ms.length-1)} ماه قبل</span><span>ماه آخر</span></div></div>`:''}
    ${best?`<div class="sm-btns"><button class="btn pri sm" onclick="acApply()">اعمال معدل ${fa(best.k)} ماهه در فرم مشاوره</button></div>`:''}${acRules()}`}
@@ -5295,11 +5295,11 @@ function gdCase(){gdCss();const p=P.find(x=>x.id===GD.pid);if(!p){gdCat();return
   smRoot(p.t,'چک‌لیست و نکات این نوع پرونده',html)}
 function gdChkHtml(p,c){const items=gdItems(p,c);GD._items=items;const st=gdState();const s=t=>st.s[t]||'p';
   const done=items.filter(x=>s(x.t)!=='p').length,miss=items.filter(x=>x.crit&&s(x.t)==='p');const pc=items.length?Math.round(done/items.length*100):0;
-  return `<div class="sm-card"><div class="sm-score"><div class="sm-ring" style="background:conic-gradient(${pc>=100?'#1E8A5A':miss.length?'#EA580C':'#C9A24B'} ${pc*3.6}deg,#EEE9DF 0)"><i>${fa(pc)}٪</i></div><div class="grow"><b>${fa(done)} از ${fa(items.length)} قلم تعیین تکلیف شده</b><small style="display:block;font-size:11px;color:${miss.length?'#B91C1C':'#14532D'}">${miss.length?fa(miss.length)+' قلم الزامی (★) در انتظار است':'همه اقلام الزامی تعیین تکلیف شده است ✓'}</small></div></div>
+  return `<div class="sm-card"><div class="sm-score"><div class="sm-ring" style="background:conic-gradient(${pc>=100?'#1E8A5A':miss.length?'#EA580C':'#C9A24B'} ${pc*3.6}deg,#EEE9DF 0)"><i>${fa(pc)}٪</i></div><div class="grow"><b>${fa(done)} از ${fa(items.length)} قلم تعیین تکلیف شده</b><small style="display:block;font-size:11px;color:${miss.length?'#B91C1C':'#14532D'}">${miss.length?fa(miss.length)+' قلم الزامی (*) در انتظار است':'همه اقلام الزامی تعیین تکلیف شده است'}</small></div></div>
    <div class="fl">نام مشتری (برای پیام کسری مدارک)</div><input class="inp" value="${smEsc(st.cust||'')}" oninput="gdSetCust(this.value)"></div>
   <div class="card">${items.map((x,i)=>`<div class="sm-ci${x.crit?' crit':''}"><div class="grow"><b>${smEsc(x.t)}${x.isNew?'<span class="gd-new">جدید</span>':''}</b><small>${smEsc(x.why||'')}</small></div><div class="seg3">${[['r','دریافت'],['p','در انتظار'],['n','ندارد']].map(o=>`<span class="${o[0]}${s(x.t)===o[0]?' on':''}" onclick="gdSetS(${i},'${o[0]}')">${o[1]}</span>`).join('')}</div></div>`).join('')}</div>
-  <div class="sm-btns"><button class="btn pri sm" onclick="gdMsg()">${ICON('share',14)} پیام کسری مدارک</button><button class="btn ghost sm" onclick="smFupAdd({t:'پیگیری مدارک «${smEsc(p.t).replace(/'/g,'')}»'+(gdState().cust?' — '+gdState().cust.replace(/'/g,''):''),kind:'docs',due:smDay(3)});toast('پیگیری ثبت شد ✓')">افزودن پیگیری</button><button class="btn ghost sm" onclick="gdReset()">پاک کردن وضعیت</button></div>
-  <div class="fn-mini">★ = الزامی. اقلام بر اساس شناسنامه طرح، نوع متقاضی، وثیقه، مبلغ، میانگین، قواعد ضوابط ۱۴۰۵ و مدارکی که در متن بخشنامه‌های مرتبط الزام شده‌اند ساخته می‌شوند.</div>`}
+  <div class="sm-btns"><button class="btn pri sm" onclick="gdMsg()">${ICON('share',14)} پیام کسری مدارک</button><button class="btn ghost sm" onclick="smFupAdd({t:'پیگیری مدارک «${smEsc(p.t).replace(/'/g,'')}»'+(gdState().cust?' — '+gdState().cust.replace(/'/g,''):''),kind:'docs',due:smDay(3)});toast('پیگیری ثبت شد')">افزودن پیگیری</button><button class="btn ghost sm" onclick="gdReset()">پاک کردن وضعیت</button></div>
+  <div class="fn-mini">* = الزامی. اقلام بر اساس شناسنامه طرح، نوع متقاضی، وثیقه، مبلغ، میانگین، قواعد ضوابط ۱۴۰۵ و مدارکی که در متن بخشنامه‌های مرتبط الزام شده‌اند ساخته می‌شوند.</div>`}
 function gdMsg(){const items=GD._items||[];const st=gdState();const miss=items.filter(x=>(st.s[x.t]||'p')==='p'&&!/^استعلام|^ثبت|^تهیه گزارش|^بازدید|^کنترل|^تحویل|^تعیین موضوع/.test(x.t));const name=st.cust?st.cust+' محترم':'مشتری گرامی';
   nativeShare(name+'،\nبا سلام و احترام؛ جهت تکمیل پرونده «'+(P.find(x=>x.id===GD.pid)||{}).t+'»، خواهشمند است مدارک زیر را به شعبه ارائه فرمایید:\n'+miss.map((x,i)=>fa(i+1)+') '+x.t).join('\n')+'\n\nبا تشکر — '+(PROFILE&&PROFILE.branch?'شعبه '+PROFILE.branch+' ':'')+'بانک شهر')}
 function gdCondHtml(p,c){const C=(p.cond||[]).map(s=>({s,k:gdKind(s)}));const ord={ban:0,must:1,info:2};C.sort((a,b)=>ord[a.k]-ord[b.k]);
@@ -5337,15 +5337,15 @@ function gdCircHtml(p,c){const ds=gdDocsFor(p.id),gs=gdGenDocs().filter(d=>!ds.i
    (gs.length?`<div class="gd-g">بخشنامه‌های جدید عمومی (برای همه پرونده‌ها)</div>${gs.map(card).join('')}`:'')+
    `<div class="sm-btns"><button class="btn ghost sm" onclick="HIST.length=0;openTool('circup')">${ICON('doc',14)} آپلود بخشنامه جدید</button><button class="btn ghost sm" onclick="smGo('gupd')">تازه‌های بخشنامه‌ها</button></div>`}
 function gdStart(){const c=gdCtx();try{const f=readForm();writeForm(Object.assign(f,{ptype:c.ptype,persona:c.ptype==='legal'?f.persona:(c.persona||f.persona),coll:c.coll||f.coll,amount:+c.amount||f.amount,sector:c.ptype==='legal'?(c.sector||f.sector):f.sector}))}catch(e){}HIST.length=0;show('consult');step(1);toast('فرم مشاوره برای «'+(c.pr?c.pr.t:'')+'» آماده شد')}
-function gdText(){const p=P.find(x=>x.id===GD.pid);const c=gdCtx();const items=gdItems(p,c);const st=gdState();const S={r:'✓',p:'☐',n:'—'};
+function gdText(){const p=P.find(x=>x.id===GD.pid);const c=gdCtx();const items=gdItems(p,c);const st=gdState();const S={r:'منطبق',p:'[ ]',n:'—'};
   return 'راهنمای پرونده: '+p.t+'\nنوع متقاضی: '+(c.ptype==='legal'?'حقوقی':'حقیقی')+(c.coll?' — وثیقه نوع '+fa(c.coll):'')+(c.amount?' — مبلغ '+bn(+c.amount):'')+(st.cust?'\nمشتری: '+st.cust:'')+
-   '\n\nچک‌لیست مدارک:\n'+items.map(x=>(S[st.s[x.t]||'p'])+' '+(x.crit?'★ ':'')+x.t).join('\n')+
+   '\n\nچک‌لیست مدارک:\n'+items.map(x=>(S[st.s[x.t]||'p'])+' '+(x.crit?'* ':'')+x.t).join('\n')+
    '\n\nشرایط طرح:\n'+(p.cond||[]).map(s=>'• '+s).join('\n')+'\n\nکنترل‌های ضوابط:\n'+gdRules(c).map(r=>'• '+r.t+' ('+r.src+')').join('\n')}
 function gdCopy(){copyText(gdText())}
 function gdPrint(){const p=P.find(x=>x.id===GD.pid);if(!p)return;const c=gdCtx();const items=gdItems(p,c);const st=gdState();if(typeof fnCss==='function')fnCss();
-  let d=document.getElementById('smPrint');if(!d){d=document.createElement('div');d.id='smPrint';document.body.appendChild(d)}const S={r:'✓ دریافت',p:'☐',n:'— ندارد'};
+  let d=document.getElementById('smPrint');if(!d){d=document.createElement('div');d.id='smPrint';document.body.appendChild(d)}const S={r:'دریافت',p:'[ ]',n:'— ندارد'};
   d.innerHTML=`<h2>بانک شهر — چک‌لیست و نکات پرونده: ${smEsc(p.t)}</h2><div style="font-size:10.5px;color:#555">${typeof shamsiLong==='function'?shamsiLong():''} — کارشناس: ${(PROFILE&&PROFILE.name)||'—'}${st.cust?' — مشتری: '+smEsc(st.cust):''} — ${c.ptype==='legal'?'حقوقی':'حقیقی'}${c.coll?' — وثیقه نوع '+fa(c.coll):''}${c.amount?' — '+bn(+c.amount):''}</div>
-   <table class="tb fn-t" style="margin-top:8px"><tr><th style="width:8%">#</th><th>مدرک / اقدام</th><th style="width:16%">وضعیت</th><th style="width:26%">مبنا</th></tr>${items.map((x,i)=>`<tr><td>${fa(i+1)}</td><td>${x.crit?'★ ':''}${smEsc(x.t)}</td><td>${S[st.s[x.t]||'p']}</td><td style="font-size:9.5px">${smEsc(x.why||'')}</td></tr>`).join('')}</table>
+   <table class="tb fn-t" style="margin-top:8px"><tr><th style="width:8%">#</th><th>مدرک / اقدام</th><th style="width:16%">وضعیت</th><th style="width:26%">مبنا</th></tr>${items.map((x,i)=>`<tr><td>${fa(i+1)}</td><td>${x.crit?'* ':''}${smEsc(x.t)}</td><td>${S[st.s[x.t]||'p']}</td><td style="font-size:9.5px">${smEsc(x.why||'')}</td></tr>`).join('')}</table>
    <h3 style="font-size:13px;margin:10px 0 4px">شرایط طرح</h3>${(p.cond||[]).map(s=>`<div style="font-size:10.5px">• ${smEsc(s)}</div>`).join('')}
    <h3 style="font-size:13px;margin:10px 0 4px">کنترل‌های ضوابط</h3>${gdRules(c).map(r=>`<div style="font-size:10.5px">• ${smEsc(r.t)} <span style="color:#666">(${smEsc(r.src)})</span></div>`).join('')}`;
   document.body.classList.add('sm-printing');const done=()=>{document.body.classList.remove('sm-printing');window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);setTimeout(done,60000);try{nativePrint()}catch(e){window.print()}}
@@ -5414,17 +5414,17 @@ function gtRun(key){gdCss();const src=gtSrc(key);if(!src){smRoot('کنترل ن�
   const bad=X.C.filter(x=>x.lv==='bad').length,warn=X.C.filter(x=>x.lv==='warn').length+pendM.length;const lv=bad?'bad':warn?'warn':'ok';
   const tot=X.C.filter(x=>x.lv!=='info').length+X.M.length,okN=X.C.filter(x=>x.lv==='ok').length+X.M.length-pendM.length;
   const all=store.get('sca_gate',{});const s0=all[src.key]=all[src.key]||{m:{}};s0.last={t:Date.now(),lv,bad,warn};store.set('sca_gate',all);
-  const cases=store.get('sca_cases',[]);const ic={ok:'✓',warn:'!',bad:'✕',info:'i'};
+  const cases=store.get('sca_cases',[]);const ic={ok:'منطبق',warn:'!',bad:'بستن',info:'i'};
   const groups=[...new Set(X.M.map(m=>m.g))];
   const html=`<div class="sm-hero"><b>${ICON('shield',18)} کنترل نهایی پیش از ارسال پرونده (صفر خطا)</b><small>${smEsc(src.title)} — کنترل خودکار انطباق، اعتبار طرح، اطلاعات، مدارک، میانگین و صورت مالی + تأیید گام‌به‌گام همه کنترل‌های الزامی ضوابط ۱۴۰۵ و بخشنامه‌های جدید مرتبط.</small></div>
    <div class="sm-card"><div class="fl" style="margin-top:0">پرونده</div><select class="inp" onchange="gtRun(this.value)">${typeof LAST!=='undefined'&&LAST&&LAST.p?`<option value="cur">گزارش فعلی</option>`:''}${cases.map(c=>`<option value="${c.id}"${src.key==='c'+c.id?' selected':''}>${smEsc(c.cust||c.title||'پرونده')} — ${fa(c.no)}</option>`).join('')}</select></div>
-   <div class="gd-st ${lv}" id="gtStatus"><div style="font-size:30px;font-weight:900;width:44px;text-align:center">${ic[lv]}</div><div><b>${lv==='bad'?'ارسال پرونده مجاز نیست — '+fa(bad)+' خطای قطعی':lv==='warn'?'نیازمند تکمیل/تأیید — '+fa(warn)+' مورد باقی است':'آماده ارسال ✓ همه کنترل‌ها انجام شد'}</b><small>${fa(okN)} از ${fa(tot)} کنترل تأیید شده</small></div></div>
+   <div class="gd-st ${lv}" id="gtStatus"><div style="font-size:30px;font-weight:900;width:44px;text-align:center">${ic[lv]}</div><div><b>${lv==='bad'?'ارسال پرونده مجاز نیست — '+fa(bad)+' خطای قطعی':lv==='warn'?'نیازمند تکمیل/تأیید — '+fa(warn)+' مورد باقی است':'آماده ارسال همه کنترل‌ها انجام شد'}</b><small>${fa(okN)} از ${fa(tot)} کنترل تأیید شده</small></div></div>
    <div class="card"><div class="ch"><span class="bar"></span>کنترل‌های خودکار</div>${X.C.map(x=>`<div class="gd-ck"><span class="ic ${x.lv==='info'?'man':x.lv}">${ic[x.lv]}</span><div class="grow"><b>${smEsc(x.t)}</b><small>${smEsc(x.d)}</small></div>${x.fix?`<button class="btn ghost sm" onclick="${x.fix}">${x.ft}</button>`:''}</div>`).join('')}</div>
    ${groups.map(g=>{const ms=X.M.filter(m=>m.g===g);const dn=ms.filter(m=>st.m[m.id]).length;return `<div class="card"><div class="ch" style="display:flex;justify-content:space-between;align-items:center"><span><span class="bar"></span>${g} (${fa(dn)}/${fa(ms.length)})</span>${dn<ms.length?`<button class="btn ghost sm" onclick="gtTickG('${g}')">تأیید همه</button>`:''}</div>${ms.map(m=>`<label class="gd-ck"><input type="checkbox" ${st.m[m.id]?'checked':''} onchange="gtTick('${m.id}',this.checked)"><div class="grow">${smEsc(m.t)}<small>${smEsc(m.src)}</small></div></label>`).join('')}</div>`}).join('')}
    <div class="sm-btns"><button class="btn pri sm" onclick="gtCopy()">${ICON('copy',14)} کپی نتیجه کنترل</button><button class="btn ghost sm" onclick="gtPrint()">چاپ / PDF</button>${X.e.top?`<button class="btn ghost sm" onclick="gdOpen('${X.e.top.pr.id}')">راهنمای این نوع پرونده</button>`:''}</div>`;
   smRoot('کنترل نهایی پیش از ارسال',lv==='ok'?'آماده ارسال':lv==='bad'?fa(bad)+' خطای قطعی':'نیازمند تأیید',html)}
-function gtText(){const X=GT.X,st=gtState();const L={ok:'✓',warn:'⚠',bad:'✕',info:'•'};
-  return 'کنترل نهایی پرونده: '+GT.src.title+'\n'+X.C.map(x=>L[x.lv]+' '+x.t+(x.d?' — '+x.d:'')).join('\n')+'\n\nتأییدهای کارشناس:\n'+X.M.map(m=>(st.m[m.id]?'☑':'☐')+' '+m.t).join('\n')+'\n\nکارشناس: '+((PROFILE&&PROFILE.name)||'—')+' — '+(typeof shamsi==='function'?shamsi():'')}
+function gtText(){const X=GT.X,st=gtState();const L={ok:'منطبق',warn:'هشدار',bad:'مغایر',info:'نکته'};
+  return 'کنترل نهایی پرونده: '+GT.src.title+'\n'+X.C.map(x=>L[x.lv]+' '+x.t+(x.d?' — '+x.d:'')).join('\n')+'\n\nتأییدهای کارشناس:\n'+X.M.map(m=>(st.m[m.id]?'[x]':'[ ]')+' '+m.t).join('\n')+'\n\nکارشناس: '+((PROFILE&&PROFILE.name)||'—')+' — '+(typeof shamsi==='function'?shamsi():'')}
 function gtCopy(){copyText(gtText())}
 function gtPrint(){if(typeof fnCss==='function')fnCss();let d=document.getElementById('smPrint');if(!d){d=document.createElement('div');d.id='smPrint';document.body.appendChild(d)}
   d.innerHTML=`<h2>بانک شهر — کنترل نهایی پیش از ارسال پرونده</h2><div class="fn-txt">${smEsc(gtText())}</div>`;document.body.classList.add('sm-printing');const done=()=>{document.body.classList.remove('sm-printing');window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);setTimeout(done,60000);try{nativePrint()}catch(e){window.print()}}
@@ -5892,8 +5892,8 @@ function pkMatch(form){let X=null;try{X=analyzeX(form)}catch(e){}const sc={};((X
     return {k,L,s:Math.max(0,Math.min(100,s)),why,no,flags,pt}}).filter(x=>x&&x.pt).sort((a,b)=>b.s-a.s)}
 
 /* ---------- خروجی متنی ---------- */
-function pkCust(L){const pr=PROFILE||{};return '🎁 '+L.k.t+'\n\n'+L.hook+'\n\n✅ مزایا برای شما:\n'+L.ben.slice(0,6).map(b=>'• '+b.t).join('\n')+'\n\n📦 اجزای بسته:\n'+L.comps.filter(c=>c.on).map(c=>'• '+c.p.t).join('\n')+
-  '\n\n📄 مدارک اولیه:\n'+L.docs.slice(0,6).map(d=>'• '+d).join('\n')+'\n\nبانک شهر'+(pr.branch?' — شعبه '+pr.branch:'')+(pr.phone?' — تلفن '+pr.phone:'')+'\n(شرایط نهایی پس از اعتبارسنجی و طبق ضوابط بانک تعیین می‌شود)'}
+function pkCust(L){const pr=PROFILE||{};return ''+L.k.t+'\n\n'+L.hook+'\n\nمزایا برای شما:\n'+L.ben.slice(0,6).map(b=>'• '+b.t).join('\n')+'\n\nاجزای بسته:\n'+L.comps.filter(c=>c.on).map(c=>'• '+c.p.t).join('\n')+
+  '\n\nمدارک اولیه:\n'+L.docs.slice(0,6).map(d=>'• '+d).join('\n')+'\n\nبانک شهر'+(pr.branch?' — شعبه '+pr.branch:'')+(pr.phone?' — تلفن '+pr.phone:'')+'\n(شرایط نهایی پس از اعتبارسنجی و طبق ضوابط بانک تعیین می‌شود)'}
 function pkStaff(L){return 'بسته: '+L.k.t+'\nجامعه هدف: '+(L.k.seg||'')+'\n\nاجزا و شرایط جاری:\n'+L.comps.map(c=>'• '+c.p.t+(c.on?'':' [غیرفعال]')+' — '+c.r+(c.t?': '+c.t:'')+(c.src?' ('+c.src+')':'')).join('\n')+
   '\n\nمزایای مستند:\n'+L.ben.map(b=>'• '+b.t+' ('+b.src+')').join('\n')+'\n\nمزیت‌های رقابتی:\n'+L.adv.map(a=>'• '+a.t+(a.k==='doc'?' ('+a.src+')':' [تحلیلی]')).join('\n')+
   (L.bans.length?'\n\nممنوعیت‌های مهم:\n'+L.bans.map(x=>'• '+x).join('\n'):'')+'\n\nمدارک:\n'+L.docs.map(d=>'• '+d).join('\n')+'\n\nگام‌های اجرا:\n'+L.steps.map((s,i)=>fa(i+1)+'. '+s).join('\n')+(L.k.kpi?'\n\nدستاورد شعبه (تحلیلی): '+L.k.kpi:'')}
@@ -6102,7 +6102,7 @@ function ixTool(){ixCss();const X=ixData();const tabs=[['tl','خط زمانی و
   if(IX.tab==='tl')body=`<div class="ix-tl">${X.items.map(it=>{const d=it.d,A=it.A;const col=it.st.c==='bad'?'#B91C1C':it.st.c==='warn'?'#EA580C':it.st.c==='ok'?'#1E8A5A':'#2563EB';
     return `<div class="ix-it" style="--dot:${col}" onclick="${it.txt&&A?`HIST.length=0;openTool('sm_cx');cxRunDoc('${d.id}')`:`openDoc('${d.id}')`}"><span class="ix-dt">${d.date?faDate(d.date):'—'}، ${d.kind==='notice'?'اطلاعیه':'بخشنامه'} ${d.no?fa(d.no):''}</span> <span class="st ${it.st.c}" style="font-size:9.5px">${it.st.t||''}</span>
      <b>${smEsc(d.title)}</b>${A?`<small>${fa(A.fr.length)} قاعده، ${fa(A.adv.length)} مزیت، کامل بودن ${fa(A.P.score)}٪${A.garb?'، متن بصری':''}</small>`:'<small>بدون لایه متن — دانش ساخت‌یافته سامانه</small>'}
-     ${it.sup.length?`<div class="ix-rel">↔ نسخ/جایگزینی: ${it.sup.map(x=>smEsc(x.title)+' ('+fa(x.no||'')+')').join('، ')}</div>`:''}${it.refs.length?`<div class="ix-rel">↗ ارجاع به: ${it.refs.slice(0,4).map(r=>(r.d?smEsc(r.d.title):'شماره '+fa(r.no))+(r.cancel?' (لغو)':'')).join('، ')}</div>`:''}${d.expire?`<div class="ix-rel" style="color:#B45309">⏳ اعتبار تا ${faDate(d.expire)}</div>`:''}</div>`}).join('')}</div>`;
+     ${it.sup.length?`<div class="ix-rel">↔ نسخ/جایگزینی: ${it.sup.map(x=>smEsc(x.title)+' ('+fa(x.no||'')+')').join('، ')}</div>`:''}${it.refs.length?`<div class="ix-rel">↗ ارجاع به: ${it.refs.slice(0,4).map(r=>(r.d?smEsc(r.d.title):'شماره '+fa(r.no))+(r.cancel?' (لغو)':'')).join('، ')}</div>`:''}${d.expire?`<div class="ix-rel" style="color:#B45309">اعتبار تا ${faDate(d.expire)}</div>`:''}</div>`}).join('')}</div>`;
   if(IX.tab==='au'){const lvT={chk:'نیازمند تطبیق',low:'کم‌اطمینان',old:'سند قدیمی‌تر از ضوابط ۱۴۰۵'};const grp=lv=>X.audit.filter(a=>a.lv===lv);
     const row=a=>`<div class="ix-a"><b>${smEsc(a.l)}</b><span class="ix-lv ${a.lv}">${lvT[a.lv]}</span><br>مقدار جاری سامانه: <b>${cFmt(a.k,a.cur)}</b> (مبنا: ${smEsc(a.src)})، در «${smEsc(a.d.title)}»: <b>${cFmt(a.k,a.nv)}</b><small style="display:block;color:var(--ink2);font-size:10.5px">${smEsc(cxShort(fa(a.s||''),180))}</small></div>`;
     body=`<div class="sm-card"><h5>${ICON('warn',15)} مغایرت بین اسناد فعال (${fa(X.cross.length)})</h5>${X.cross.map(L=>`<div class="ix-a"><b>${smEsc(L[0].l)}</b><span class="ix-lv x">چند مقدار</span><br>${L.map(a=>smEsc(a.d.title)+': <b>'+cFmt(a.k,a.nv)+'</b>').join('، ')} — مقدار جاری: <b>${cFmt(L[0].k,L[0].cur)}</b></div>`).join('')||'<small>دو سند فعال با مقدار متفاوت برای یک پارامتر یافت نشد.</small>'}</div>
@@ -6140,7 +6140,7 @@ function pkNm(k){return String(k.t||'').replace(/^بسته\s*/,'').split('—')[
 function pkKit(L){const k=L.k,pr=PROFILE||{};const br='بانک شهر'+(pr.branch?' شعبه '+pr.branch:'');const b1=(L.ben[0]||{}).t||'',b2=(L.ben[1]||{}).t||'';
   const nm=pkNm(k);
   let sms='بسته «'+nm+'»: '+cxShort(L.hook.replace(/\s+/g,' '),118)+' '+br;if(sms.length>200)sms=sms.slice(0,197)+'…';
-  const wa='سلام وقت بخیر 🌷\n'+br+' هستم.\n\n'+L.hook+'\n\n'+L.ben.slice(0,4).map(b=>'✅ '+b.t).join('\n')+'\n\nبرای بررسی شرایط شما و تکمیل مدارک، در خدمتم.\n(شرایط نهایی پس از اعتبارسنجی و طبق ضوابط بانک تعیین می‌شود)';
+  const wa='سلام وقت بخیر\n'+br+' هستم.\n\n'+L.hook+'\n\n'+L.ben.slice(0,4).map(b=>''+b.t).join('\n')+'\n\nبرای بررسی شرایط شما و تکمیل مدارک، در خدمتم.\n(شرایط نهایی پس از اعتبارسنجی و طبق ضوابط بانک تعیین می‌شود)';
   const q=k.who==='legal'?['حقوق پرسنل/حساب‌های جاری شرکت فعلاً در کدام بانک است؟','نیاز اصلی امسال: نقدینگی، ضمانت‌نامه، خرید مواد یا تجهیزات؟','فروش سالانه و رتبه اعتباری شرکت حدوداً چقدر است؟']:['حقوق یا درآمد شما از کدام بانک واریز می‌شود؟','وام را برای چه نیازی و با چه مبلغی می‌خواهید؟','آیا امکان پس‌انداز ماهانه یا معرفی ضامن دارید؟'];
   const call=['۱) معرفی: «'+br+' هستم؛ برای معرفی بسته «'+nm+'» تماس گرفتم، چند دقیقه وقت دارید؟»','۲) پرسش نیاز:\n   • '+q.join('\n   • '),'۳) پیشنهاد: «'+cxShort(L.hook,220)+'»','۴) مزیت با منبع: «'+cxShort(b1,160)+'»'+(b2?'\n   و «'+cxShort(b2,160)+'»':''),
    '۵) پاسخ به اعتراض: '+(L.obj[0]?'«'+L.obj[0].q+'» ← '+cxShort(L.obj[0].a,200):'به نیاز مشتری برگردید و مزیت مستند بعدی را بگویید.'),'۶) جمع‌بندی: قرار مراجعه/ارسال فهرست مدارک ('+L.docs.slice(0,3).join('، ')+') و ثبت پیگیری.'].join('\n');
@@ -6475,7 +6475,7 @@ function cfEntHtml(){const keys=['name','nid','reg','cap','fy','sales','assets',
   return rows?`<details class="sm-card gd-det"><summary><b>${ICON('layers',15)} اطلاعات استخراج‌شده از فایل‌ها</b></summary><table class="tb cf-et"><tr><th>مورد</th><th>مقدار</th><th>فایل</th></tr>${rows}</table><div class="fn-mini">مقادیر مالی به میلیارد ریال تبدیل شده‌اند. استخراج خودکار است؛ پیش از تصمیم با اصل مدرک تطبیق دهید.</div></details>`:''}
 function cfRender(){cfLoad();cfCss();const c=cfCtx();const F=CF.files;const pr=P.filter(p=>!p.expired);
   const files=F.map(f=>{const T=CF_TM[f.type]||CF_TM.other;return `<div class="cf-f"><span class="ic" style="background:${T.col}">${ICON(T.ic,17)}</span><div class="grow" style="min-width:0"><b>${smEsc('\u2068'+f.name+'\u2069')}</b><small>${f.err?'<span style="color:#B91C1C">خطا: '+smEsc(f.err)+'</span>':f.img||f.scan?'<span style="color:#B45309">تصویر/اسکن — بدون متن قابل خواندن</span>':(f.pages?fa(f.pages)+' صفحه، ':'')+fa((f.t||'').length)+' نویسه'}${(f.fsc||[]).length>=2?'، اجزا: '+f.fsc.map(x=>(CF_FSC.find(c=>c[0]===x)||[0,''])[1].split(' ')[0]).join('، '):''}</small>
-     <select onchange="cfSetType('${f.id}',this.value)">${CF_T.map(t=>`<option value="${t.id}" ${t.id===f.type?'selected':''}>${t.l}</option>`).join('')}</select>${f.auto?'<small style="display:inline;margin-inline-start:4px">(تشخیص خودکار)</small>':''}</div><button class="cf-x" onclick="cfDel('${f.id}')" title="حذف">✕</button></div>`}).join('');
+     <select onchange="cfSetType('${f.id}',this.value)">${CF_T.map(t=>`<option value="${t.id}" ${t.id===f.type?'selected':''}>${t.l}</option>`).join('')}</select>${f.auto?'<small style="display:inline;margin-inline-start:4px">(تشخیص خودکار)</small>':''}</div><button class="cf-x" onclick="cfDel('${f.id}')" title="حذف">بستن</button></div>`}).join('');
   const quick=[['q1','آیا صورت‌های مالی کامل است؟'],['q2','چه مدارکی با هم مغایرت دارند؟'],['q3','آیا اطلاعات شرکت با مدارک ثبتی مطابقت دارد؟'],['q4','کدام اطلاعات برای تصمیم اعتباری هنوز مشخص نیست؟']];
   const left=`<div class="sm-card"><h5>${ICON('doc',15)} زمینه پرونده</h5><div class="cf-ctx">
     <div><label>نوع متقاضی</label><select onchange="cfSetCtx('ptype',this.value)"><option value="legal" ${c.ptype==='legal'?'selected':''}>حقوقی</option><option value="real" ${c.ptype==='real'?'selected':''}>حقیقی</option></select></div>
@@ -6493,7 +6493,7 @@ function cfRender(){cfLoad();cfCss();const c=cfCtx();const F=CF.files;const pr=P
   const html=`<div class="sm-hero" style="background:linear-gradient(135deg,#3B1E6E,#0E8C8C)"><b>${ICON('doc',18)} دستیار پرسش از پرونده</b><small>فایل‌های پرونده را بارگذاری کنید و از مجموعه آن‌ها بپرسید؛ نوع مدارک، اطلاعات کلیدی، مغایرت‌ها، تطبیق با مدارک ثبتی و کسری‌ها با ذکر فایل و منبع ضوابط مشخص می‌شود.</small><div class="sm-badges"><span>${fa(F.length)} فایل</span><span>${fa(new Set(F.map(f=>f.type)).size)} نوع مدرک</span><span>کاملاً آفلاین</span></div></div>
    <div class="cf-cols"><div>${left}</div><div>${right}</div></div>`;
   smRoot('پرسش از پرونده',fa(F.length)+' فایل',html)}
-function cfText(A){if(!A)return '';const c=cfCtx();return 'دستیار پرسش از پرونده'+(c.cust?' — '+c.cust:'')+'\nپرسش: '+(A.q||A.t)+'\nنتیجه: '+A.sum+'\n\n'+A.I.map(x=>({red:'⛔',orange:'⚠️',ok:'✅',gray:'•'}[x.lv])+' '+x.t+(x.d?'\n   '+x.d.replace(/\n/g,'\n   '):'')+(x.src?'\n   منبع: '+x.src:'')+((x.files||[]).length?'\n   فایل: '+[...new Set(x.files.map(f=>f.name))].join('، '):'')).join('\n')+'\n\n(تحلیل خودکار آفلاین؛ پیش از تصمیم با اصل مدارک تطبیق شود)'}
+function cfText(A){if(!A)return '';const c=cfCtx();return 'دستیار پرسش از پرونده'+(c.cust?' — '+c.cust:'')+'\nپرسش: '+(A.q||A.t)+'\nنتیجه: '+A.sum+'\n\n'+A.I.map(x=>({red:'[مغایر]',orange:'[هشدار]',ok:'[مطابق]',gray:'•'}[x.lv])+' '+x.t+(x.d?'\n   '+x.d.replace(/\n/g,'\n   '):'')+(x.src?'\n   منبع: '+x.src:'')+((x.files||[]).length?'\n   فایل: '+[...new Set(x.files.map(f=>f.name))].join('، '):'')).join('\n')+'\n\n(تحلیل خودکار آفلاین؛ پیش از تصمیم با اصل مدارک تطبیق شود)'}
 function cfPrintHtml(title,sub,body){if(typeof fnCss==='function')fnCss();cfCss();let d=document.getElementById('smPrint');if(!d){d=document.createElement('div');d.id='smPrint';document.body.appendChild(d)}
   d.innerHTML=`<h2>بانک شهر — ${smEsc(title)}</h2><div style="font-size:10.5px;color:#555;margin-bottom:6px">${sub}</div>${body}<p style="font-size:10px;color:#555">تحلیل خودکار آفلاین سامانه مشاور اعتباری؛ پیش از تصمیم با اصل مدارک و ضوابط تطبیق شود.${(PROFILE&&PROFILE.branch)?' — شعبه '+smEsc(PROFILE.branch):''}</p>`;
   document.body.classList.add('sm-printing');const done=()=>{document.body.classList.remove('sm-printing');window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);setTimeout(done,60000);try{nativePrint()}catch(e){window.print()}}
@@ -6778,7 +6778,7 @@ function dgCss(){if(typeof cfCss==='function')cfCss();if($('#dgCss'))return;ixCs
 .dg-sg>.n{position:absolute;inset-inline-start:-26px;top:9px;width:22px;height:22px;border-radius:50%;background:#3B1E6E;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center}
 .dg-sg.stop>.n{background:#DC2626}.dg-sg h6{margin:0 0 4px;font-size:12.5px}.dg-sg .r{font-size:11.3px;line-height:1.85;padding:3px 0;border-bottom:1px dashed #F1ECE3}.dg-sg .r:last-child{border-bottom:0}
 .dg-sg .r small{display:block;color:#6B7280;font-size:9.8px}.dg-sg .r.c{color:#7F1D1D}.dg-alt{background:#EFF6FF;border:1px solid #BFDBFE;color:#1E3A8A;border-radius:12px;padding:8px 10px;font-size:11.3px;line-height:1.85;margin-top:6px}`;document.head.appendChild(s)}
-function dgRouteHtml(F){const p=F.p;const nm={stop:'⛔ مسیر متوقف است',cond:'⚠️ مسیر مشروط — قابل رسیدگی با رعایت شروط',ok:'✅ قابل رسیدگی طبق ضوابط'};
+function dgRouteHtml(F){const p=F.p;const nm={stop:'مسیر متوقف است',cond:'مسیر مشروط — قابل رسیدگی با رعایت شروط',ok:'قابل رسیدگی طبق ضوابط'};
   const sub=F.status==='stop'?fa(F.stops.length+F.engRed.length)+' مانع قانونی؛ تا رفع آن، پرونده در این مسیر قابل طرح نیست.':F.status==='cond'?fa(F.conds.length+F.engOr.length)+' شرط یا مجوز لازم است.':'مانع یا شرط ویژه‌ای در پاسخ‌ها دیده نشد.';
   const rr=r=>`<div class="r ${r.crit||r.ban?'c':''}">${smEsc(r.t)}<small>${smEsc(r.src)}</small></div>`;
   const stages=[
@@ -6792,14 +6792,14 @@ function dgRouteHtml(F){const p=F.p;const nm={stop:'⛔ مسیر متوقف اس
   if(dgBiz(p))evalR.push({t:dgT('fs'),src:dgS('fs'),crit:(+p.amount||0)>pv('auditThr')});if(p.ptype==='legal'&&dgFac(p))evalR.push({t:dgT('eq15'),src:dgS('eq15'),crit:p.eq15!=='yes'});
   evalR.push({t:'وثیقه: '+(collTxt?collTxt(p.coll):p.coll)+' — رتبه اعتباری '+p.rating,src:'شناسنامه طرح‌ها'});stages[3][2]=evalR;
   const authTxt=`<div class="r c"><b>مرجع تصویب پیشنهادی: ${smEsc(F.auth||'—')}</b><small>بر اساس مبلغ، طرح و موتور تحلیل سامانه (جدول اختیارات)</small></div>`;
-  const body=stages.map((s,i)=>{const blk=s[3];return `<div class="dg-sg ${blk.length?'stop':''}"><span class="n">${fa(i+1)}</span><h6>${s[1]}</h6>${blk.map(v=>`<div class="r c" data-rf="red"><b>⛔ ${smEsc(v.t)}</b><small>${smEsc(v.src)}</small></div>`).join('')}${s[0]==='auth'?authTxt:''}${s[2].map(rr).join('')||(s[0]==='auth'?'':'<div class="r"><small>قاعده ویژه‌ای برای این پرونده نیست.</small></div>')}</div>`}).join('');
+  const body=stages.map((s,i)=>{const blk=s[3];return `<div class="dg-sg ${blk.length?'stop':''}"><span class="n">${fa(i+1)}</span><h6>${s[1]}</h6>${blk.map(v=>`<div class="r c" data-rf="red"><b>${smEsc(v.t)}</b><small>${smEsc(v.src)}</small></div>`).join('')}${s[0]==='auth'?authTxt:''}${s[2].map(rr).join('')||(s[0]==='auth'?'':'<div class="r"><small>قاعده ویژه‌ای برای این پرونده نیست.</small></div>')}</div>`}).join('');
   const alts=[...new Set(F.stops.map(v=>v.alt).filter(Boolean))];
   return `<div class="dg-st ${F.status}" ${F.status==='stop'?'data-rf="red"':''}><b>${nm[F.status]}</b><small>${sub}</small><small>${F.status==='stop'?'طرح جایگزین پیشنهادی موتور تحلیل':'طرح منتخب موتور تحلیل'}: ${smEsc(F.prod)}، مرجع تصویب: ${smEsc(F.auth||'—')}</small></div>
    ${F.stops.length||F.engRed.length?`<div class="sm-card"><h5>${ICON('warn',15)} موانع قانونی</h5>${F.stops.map(v=>`<div class="cf-i red" data-rf="red"><i></i><div><b>${smEsc(v.t)}</b><span class="src">${smEsc(v.src)}</span></div></div>`).join('')}${F.engRed.map(x=>`<div class="cf-i red" data-rf="red"><i></i><div><b>${smEsc(x.t)}</b>${x.d?`<small>${smEsc(x.d)}</small>`:''}</div></div>`).join('')}${alts.length?`<div class="dg-alt"><b>مسیر جایگزین:</b><br>${alts.map(a=>'• '+smEsc(a)).join('<br>')}</div>`:''}</div>`:''}
    ${F.conds.length||F.engOr.length?`<div class="sm-card"><h5>${ICON('info',15)} شروط و مجوزهای لازم</h5>${F.conds.map(v=>`<div class="cf-i orange"><i></i><div>${smEsc(v.t)}<span class="src">${smEsc(v.src)}</span></div></div>`).join('')}${F.engOr.map(x=>`<div class="cf-i orange"><i></i><div>${smEsc(x.t)}${x.d?`<small>${smEsc(x.d)}</small>`:''}</div></div>`).join('')}</div>`:''}
    <div class="sm-card"><h5>${ICON('layers',15)} نقشه مسیر رسیدگی</h5><div class="dg-rt">${body}</div></div>`}
 function dgRender(){dgInit();dgCss();const st=dgCur();const steps=dgSteps(DG.p);
-  let chat=DG.log.map(l=>`<div class="sm-b bot">${smEsc(l.q)}</div><div class="sm-b me">${smEsc(l.a)}</div>${l.eff.length?`<div class="sm-b tip ${l.eff.some(e=>e.lv==='stop')?'red':l.eff.some(e=>e.lv==='cond')?'':'green'}">${l.eff.map(e=>`<span class="dg-v ${e.lv}">${e.lv==='stop'?'⛔ توقف: ':e.lv==='cond'?'⚠️ شرط: ':'ℹ️ '}${smEsc(e.t)}${e.src?' <small>('+smEsc(e.src)+')</small>':''}</span>`).join('')}</div>`:''}`).join('');
+  let chat=DG.log.map(l=>`<div class="sm-b bot">${smEsc(l.q)}</div><div class="sm-b me">${smEsc(l.a)}</div>${l.eff.length?`<div class="sm-b tip ${l.eff.some(e=>e.lv==='stop')?'red':l.eff.some(e=>e.lv==='cond')?'':'green'}">${l.eff.map(e=>`<span class="dg-v ${e.lv}">${e.lv==='stop'?'توقف: ':e.lv==='cond'?'شرط: ':'توضیح: '}${smEsc(e.t)}${e.src?' <small>('+smEsc(e.src)+')</small>':''}</span>`).join('')}</div>`:''}`).join('');
   let ui='',fin='';
   if(st){chat+=`<div class="sm-b bot">${smEsc(st.q)}<div class="dg-why"><b>چرا این سؤال؟</b> ${smEsc(st.why||'')}${st.src?' — '+smEsc(st.src):''}</div></div>`;
     if(st.num)ui=`<div class="sm-ask"><input id="dgIn" inputmode="decimal" placeholder="مثلاً ۲۰" onkeydown="if(event.key==='Enter')dgNum()"><button onclick="dgNum()">ثبت</button></div>${st.skip?`<div class="sm-reply"><span onclick="dgAns('${st.skip}',0)">${st.skip}</span></div>`:''}`;
@@ -6812,8 +6812,8 @@ function dgRender(){dgInit();dgCss();const st=dgCur();const steps=dgSteps(DG.p);
    <div class="sm-chat">${chat}</div>${ui}${fin}<div class="sm-btns" style="margin-top:10px">${DG.log.length?'<button class="btn ghost sm" onclick="dgUndo()">↶ اصلاح پاسخ قبلی</button>':''}<button class="btn ghost sm" onclick="dgInit(1);dgRender()">شروع دوباره</button></div>`;
   smRoot('راهنمای تصمیم‌گیری مرحله‌ای',st?'گام '+fa(DG.log.length+1)+' از '+fa(steps.length):'مسیر رسیدگی',html);const s=$('#screen');if(s&&st)s.scrollTop=s.scrollHeight;const inp=$('#dgIn');if(inp)setTimeout(()=>{try{inp.focus({preventScroll:true})}catch(e){}},50)}
 function dgText(F){if(!F)return '';const nm={stop:'مسیر متوقف است',cond:'مسیر مشروط',ok:'قابل رسیدگی'};let t='راهنمای تصمیم‌گیری مرحله‌ای — مسیر رسیدگی\nنتیجه: '+nm[F.status]+'\nطرح منتخب: '+F.prod+'، مرجع تصویب: '+(F.auth||'—')+'\n\nپاسخ‌ها:\n'+DG.log.map(l=>'• '+l.q+' ← '+l.a).join('\n');
-  if(F.stops.length||F.engRed.length)t+='\n\nموانع:\n'+F.stops.map(v=>'⛔ '+v.t+' ('+v.src+')'+(v.alt?'\n   جایگزین: '+v.alt:'')).concat(F.engRed.map(x=>'⛔ '+x.t)).join('\n');
-  if(F.conds.length||F.engOr.length)t+='\n\nشروط:\n'+F.conds.map(v=>'⚠️ '+v.t+' ('+v.src+')').concat(F.engOr.map(x=>'⚠️ '+x.t)).join('\n');
+  if(F.stops.length||F.engRed.length)t+='\n\nموانع:\n'+F.stops.map(v=>''+v.t+' ('+v.src+')'+(v.alt?'\n   جایگزین: '+v.alt:'')).concat(F.engRed.map(x=>''+x.t)).join('\n');
+  if(F.conds.length||F.engOr.length)t+='\n\nشروط:\n'+F.conds.map(v=>'هشدار:  '+v.t+' ('+v.src+')').concat(F.engOr.map(x=>'هشدار:  '+x.t)).join('\n');
   t+='\n\nنقشه مسیر:\n'+Object.entries(GD_STG).map(([k,v],i)=>fa(i+1)+') '+v[0]+':\n'+(F.st[k]||[]).map(r=>'   - '+r.t+' ('+r.src+')').join('\n')).join('\n');return t}
 function dgPrint(){const F=DG.F;if(!F)return;cfPrintHtml('راهنمای تصمیم‌گیری مرحله‌ای — مسیر رسیدگی',faDate(todayS()),'<div style="white-space:pre-wrap;font-size:11px;line-height:1.9">'+smEsc(dgText(F))+'</div>')}
 
@@ -6988,7 +6988,7 @@ function tcShow(){const X=TC_X;if(!X)return;clearInterval(X.iv);if(X.i>=X.qs.len
    <div class="sm-btns"><button class="btn ghost sm" onclick="tcAns(-1)">نمی‌دانم</button>${X.fb==='end'?`<button class="btn ghost sm" onclick="if(confirm('آزمون پایان یابد؟'))tcEnd()">پایان آزمون</button>`:''}</div>`;
   smRoot(X.title,'سؤال '+fa(X.i+1)+' از '+fa(X.qs.length),html);
   if(X.tm){let r=X.tm;X.iv=setInterval(()=>{r--;const e=$('#tcTm');if(e)e.textContent=fa(Math.max(0,r));if(r<=0){clearInterval(X.iv);if(TC_X===X&&X.ans[X.i]==null)tcAns(-2)}},1000)}}
-function tcExpHtml(q,j){const ok=j===q.a;return `<div class="tc-exp"><b>${ok?'✓ پاسخ شما درست است.':j===-2?'⏱ زمان پاسخ تمام شد. ':'✗ '}${ok?'':'پاسخ صحیح: '+TC_L[q.a]+') '+tcEsc(q.opts[q.a])}</b><br><b>پاسخ تشریحی:</b> ${tcEsc(q.exp||'')}<span class="s">منبع: ${tcEsc(q.src||'')}${q.ref&&q.ref.t==='gd'?`، <a href="javascript:void 0" onclick="tcLesOpen('gd_${(GD_GEN.find(g=>g.id===q.ref.id)||{}).s||'file'}',null,'${q.ref.id}')">آموزش این بند ‹</a>`:''}</span></div>`}
+function tcExpHtml(q,j){const ok=j===q.a;return `<div class="tc-exp"><b>${ok?'پاسخ شما درست است.':j===-2?'زمان پاسخ تمام شد. ':'نادرست — '}${ok?'':'پاسخ صحیح: '+TC_L[q.a]+') '+tcEsc(q.opts[q.a])}</b><br><b>پاسخ تشریحی:</b> ${tcEsc(q.exp||'')}<span class="s">منبع: ${tcEsc(q.src||'')}${q.ref&&q.ref.t==='gd'?`، <a href="javascript:void 0" onclick="tcLesOpen('gd_${(GD_GEN.find(g=>g.id===q.ref.id)||{}).s||'file'}',null,'${q.ref.id}')">آموزش این بند ‹</a>`:''}</span></div>`}
 function tcAns(j){const X=TC_X;if(!X||X.ans[X.i]!=null)return;clearInterval(X.iv);const q=X.qs[X.i];const ok=j===q.a;X.ans[X.i]={j,ok,ms:Date.now()-X.qt0};tcMark(q,ok);tcSave();
   if(X.fb==='end'){X.i++;tcShow();return}
   q.opts.forEach((o,k)=>{const b=$('#tco'+k);if(!b)return;b.disabled=true;if(k===q.a)b.classList.add('ok');else if(k===j)b.classList.add('no')});
@@ -6999,7 +6999,7 @@ function tcEnd(){const X=TC_X;if(!X)return;clearInterval(X.iv);if(!X.done){X.don
   const html=`<div class="sm-hero" style="background:linear-gradient(135deg,${pass?'#14532D,#16A34A':'#7F1D1D,#DC2626'})"><b>${ICON('school',18)} ${tcEsc(X.title)} — ${pass?'قبول':'نیازمند مرور'}</b><div class="tc-sc">${fa(pct)}٪</div><small style="text-align:center;display:block">${fa(s.c)} پاسخ درست از ${fa(s.n)} سؤال، ${fa(Math.round(s.dur/60*10)/10)} دقیقه، حد نصاب ۷۰٪</small></div>
    <div class="sm-card"><h5>نتیجه به تفکیک موضوع</h5>${Object.entries(s.tops).map(([k,b])=>{const p=Math.round(b[1]/b[0]*100);return `<div class="tc-row"><div class="g"><b>${tcTopT(k)}</b><div class="tc-bar"><i style="width:${p}%;background:${p>=80?'#16A34A':p>=60?'#EA580C':'#DC2626'}"></i></div></div><small>${fa(b[1])}/${fa(b[0])}</small></div>`}).join('')}</div>
    <div class="sm-btns">${s.wrong.length?`<button class="btn pri sm" onclick="tcExamStart({ids:TC.s[0].wrong,topics:[],n:${s.wrong.length},fb:'now',mode:'weak',title:'مرور اشتباهات'})">مرور ${fa(s.wrong.length)} سؤال اشتباه</button>`:''}<button class="btn ghost sm" onclick="SM_STACK=SM_STACK.slice(0,Math.max(1,SM_STACK.indexOf('tc')));smGo('tc')">بازگشت به مربی</button><button class="btn ghost sm" onclick="smGo('tcw')">نقاط ضعف</button></div>
-   <div class="sm-card"><h5>مرور سؤال‌ها با پاسخ تشریحی</h5>${X.qs.map((q,i)=>{const a=X.ans[i];return `<details class="gd-det" ${a&&a.ok?'':'open'}><summary><b style="color:${a&&a.ok?'#15803D':'#B91C1C'}">${a&&a.ok?'✓':'✗'} ${fa(i+1)}.</b> ${tcEsc(tcCut(q.q,120))}</summary>${a&&a.j>=0&&!a.ok?`<div style="font-size:11.5px;color:#B91C1C">پاسخ شما: ${TC_L[a.j]}) ${tcEsc(q.opts[a.j])}</div>`:''}${tcExpHtml(q,a?a.j:-1)}</details>`}).join('')}</div>`;
+   <div class="sm-card"><h5>مرور سؤال‌ها با پاسخ تشریحی</h5>${X.qs.map((q,i)=>{const a=X.ans[i];return `<details class="gd-det" ${a&&a.ok?'':'open'}><summary><b style="color:${a&&a.ok?'#15803D':'#B91C1C'}">${a&&a.ok?'منطبق':'رد'} ${fa(i+1)}.</b> ${tcEsc(tcCut(q.q,120))}</summary>${a&&a.j>=0&&!a.ok?`<div style="font-size:11.5px;color:#B91C1C">پاسخ شما: ${TC_L[a.j]}) ${tcEsc(q.opts[a.j])}</div>`:''}${tcExpHtml(q,a?a.j:-1)}</details>`}).join('')}</div>`;
   smRoot('نتیجه آزمون',fa(pct)+'٪',html)}
 /* ---------- نقاط ضعف ---------- */
 function tcWeakTool(){tcCss();const W=tcWeak();const T=tcTotals();
@@ -7031,7 +7031,7 @@ function tcRecPrint(){const T=tcTotals(),W=tcWeak();cfPrintHtml('کارنامه 
   <h3 style="font-size:13px">جلسات آموزشی</h3><table class="rpt" style="width:100%;font-size:11px"><tr><th>تاریخ</th><th>عنوان</th><th>نتیجه</th><th>مدت</th></tr>${T.S.slice(0,40).map(s=>`<tr><td>${faDate(tcSh(s.t))}</td><td>${tcEsc(s.title)}</td><td>${fa(s.c)}/${fa(s.n)}</td><td>${fa(Math.round((s.dur||0)/60*10)/10)} دقیقه</td></tr>`).join('')}</table>`)}
 function tcRecCsv(){const T=tcTotals();const rows=[['تاریخ','کارمند','شعبه','نوع','عنوان','تعداد سؤال','پاسخ درست','درصد','مدت (ثانیه)']].concat(T.S.map(s=>[tcSh(s.t),s.user,s.branch||'',TC_MODE[s.mode]||s.mode,s.title,s.n,s.c,s.n?Math.round(s.c/s.n*100):0,s.dur||0]));
   const csv='\ufeff'+rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\r\n');tcSaveFile('shahr-training-'+toEn(todayS()).replace(/\D/g,'')+'.csv',csv,'text/csv')}
-function tcSaveFile(name,txt,mime){if(typeof NB!=='undefined'&&NB&&NB.saveFile){NB.saveFile(name,txt);return}try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:mime||'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),500);toast('فایل ذخیره شد ✓')}catch(e){copyText(txt)}}
+function tcSaveFile(name,txt,mime){if(typeof NB!=='undefined'&&NB&&NB.saveFile){NB.saveFile(name,txt);return}try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:mime||'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),500);toast('فایل ذخیره شد')}catch(e){copyText(txt)}}
 /* ---------- آموزش بند به بند ---------- */
 function tcLesList(){const L=[];Object.entries(GD_STG).forEach(([k,v])=>{const R=(GD_GEN||[]).filter(g=>g.s===k).map(g=>({t:tcGdTxt(g),src:tcSrcOf(g),gid:g.id,ban:!!g.ban,crit:!!g.crit})).filter(x=>x.t);if(R.length)L.push({id:'gd_'+k,grp:'ضوابط و مقررات اعتباری ۱۴۰۵',t:'ضوابط ۱۴۰۵ — '+v[0],n:R.length,cl:R})});
   (DOCS2||[]).filter(d=>(typeof docAlive!=='function'||docAlive(d))).forEach(d=>{let cl=(d.points||[]).map(p=>({t:String(typeof p==='string'?p:(p.t||'')).trim(),src:(d.kind==='notice'?'اطلاعیه ':'بخشنامه ')+fa(d.no||'')})).filter(x=>x.t.length>8);
@@ -7165,7 +7165,7 @@ function kmLive(){const q=($('#kmQ')||{}).value||'';const e=$('#kmLive');if(!e)r
   GH},300)}
 function kmSubmit(){const q=(($('#kmQ')||{}).value||'').trim(),cat=($('#kmC')||{}).value||'oth',ctx=(($('#kmX')||{}).value||'').trim();if(q.length<10){toast('پرسش را کامل‌تر بنویسید');return}
   const dup=kmSim(q,KM.items.filter(i=>i.st==='approved'||i.st==='pending'),.62)[0];if(dup&&!confirm('پرسش بسیار مشابهی ثبت شده است:\n«'+dup.it.q+'»\n\nبا این حال پرسش جدید ثبت شود؟')){kmView(dup.it.id);return}
-  const t=kmNow();const it={id:'kq'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),q,cat,ctx,asker:tcUser(),branch:(PROFILE&&PROFILE.branch)||'',t,st:'pending',freq:0,views:0,useful:0,upd:t,hist:[{t,by:tcUser(),act:'ثبت پرسش'}]};KM.items.unshift(it);kmSave();KM_DRAFT=null;toast('پرسش ثبت شد و در صف پاسخ قرار گرفت ✓');kmTool('mine')}
+  const t=kmNow();const it={id:'kq'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),q,cat,ctx,asker:tcUser(),branch:(PROFILE&&PROFILE.branch)||'',t,st:'pending',freq:0,views:0,useful:0,upd:t,hist:[{t,by:tcUser(),act:'ثبت پرسش'}]};KM.items.unshift(it);kmSave();KM_DRAFT=null;toast('پرسش ثبت شد و در صف پاسخ قرار گرفت');kmTool('mine')}
 function kmMineV(){const me=tcUser();const L=KM.items.filter(i=>i.asker===me&&!i.seed);return L.length?L.map(i=>kmCard(i,1)).join(''):'<div class="sm-card"><small>هنوز پرسشی ثبت نکرده‌اید.</small></div>'}
 function kmView(id){kmCss();kmLoad();const it=KM.items.find(i=>i.id===id);if(!it){toast('مورد یافت نشد');return}if(it.st==='approved'){it.views=(it.views||0)+1;kmSave()}const off=kmIsOfficer();const stale=kmStale(it);
   const html=`<div class="sm-card"><div class="m" style="display:flex;gap:6px;flex-wrap:wrap;font-size:10.5px;color:var(--ink2);margin-bottom:6px">${kmMeta(it)}</div><div class="sm-q">${kmEsc(it.q)}</div>${it.ctx?`<div style="font-size:11.5px;color:#4B5563;line-height:1.9;margin-top:4px"><b>شرح وضعیت:</b> ${kmEsc(it.ctx)}</div>`:''}
@@ -7178,8 +7178,8 @@ function kmView(id){kmCss();kmLoad();const it=KM.items.find(i=>i.id===id);if(!it
    <details class="sm-card gd-det"><summary><b>${ICON('history',14)} سابقه</b></summary>${(it.hist||[]).map(h=>`<div class="tc-row"><div class="g">${kmEsc(h.act)}<small>${kmEsc(h.by)}</small></div><small>${faDate(tcSh(h.t))}</small></div>`).join('')}</details>`;
   smRoot('بانک دانش سازمانی',KM_ST[it.st][0],html)}
 function kmText(id){const it=KM.items.find(i=>i.id===id);return it?'پرسش: '+it.q+'\nپاسخ تأییدشده: '+it.ans+(it.src?'\nمستند: '+it.src:'')+'\nتأیید: '+((it.appr&&it.appr.by)||'')+' — '+((it.appr&&it.appr.role)||'')+'\n(بانک دانش سازمانی — مشاور اعتباری بانک شهر)':''}
-function kmUseful(id){const it=KM.items.find(i=>i.id===id);if(!it)return;it.useful=(it.useful||0)+1;kmSave();toast('ثبت شد ✓');kmView(id)}
-function kmMeToo(id){const it=KM.items.find(i=>i.id===id);if(!it)return;it.freq=(it.freq||0)+1;it.hist=(it.hist||[]).concat([{t:kmNow(),by:tcUser(),act:'اعلام پرسش مشابه'}]);kmSave();toast('تکرار پرسش ثبت شد؛ اولویت آن بالاتر رفت ✓');kmView(id)}
+function kmUseful(id){const it=KM.items.find(i=>i.id===id);if(!it)return;it.useful=(it.useful||0)+1;kmSave();toast('ثبت شد');kmView(id)}
+function kmMeToo(id){const it=KM.items.find(i=>i.id===id);if(!it)return;it.freq=(it.freq||0)+1;it.hist=(it.hist||[]).concat([{t:kmNow(),by:tcUser(),act:'اعلام پرسش مشابه'}]);kmSave();toast('تکرار پرسش ثبت شد؛ اولویت آن بالاتر رفت');kmView(id)}
 function kmResub(id){const it=KM.items.find(i=>i.id===id);if(!it)return;KM_DRAFT={q:it.q,cat:it.cat,ctx:it.ctx};KM.items=KM.items.filter(i=>i!==it);kmSave();kmTool('ask')}
 /* ---------- بررسی و تأیید (مسئول مقررات / واحد تخصصی) ---------- */
 function kmGate(fn){if(kmIsOfficer()){fn();return}
@@ -7212,7 +7212,7 @@ function kmDecide(id,st){const it=KM.items.find(i=>i.id===id);if(!it)return;cons
     Object.assign(it,{ans,src:src||(DOCS2.find(d=>d.id===srcDoc)||{}).title||'',srcDoc,cat,st:'approved',appr:{by,role,t},upd:t,rej:''});it.seed=0;it.hist=(it.hist||[]).concat([{t,by,act:(it.appr0?'ویرایش پاسخ':'تأیید پاسخ')+' — '+role}]);it.appr0=1}
   else if(st==='withdraw'){if(!confirm('این پاسخ از بانک دانش خارج شود؟'))return;it.st='rejected';it.rej=note||'خارج‌شده از بانک دانش';it.upd=t;it.hist.push({t,by,act:'خروج از بانک دانش'})}
   else{if(!note){toast('توضیح برای پرسشگر را بنویسید');return}it.st=st;it.rej=note;it.cat=cat;it.upd=t;it.hist=(it.hist||[]).concat([{t,by,act:st==='revise'?'بازگشت برای تکمیل':'رد پرسش'}])}
-  kmSave();try{regLog('بانک دانش',{approved:'تأیید پاسخ',withdraw:'خروج پاسخ',revise:'بازگشت پرسش',rejected:'رد پرسش'}[st]+': '+tcCut(it.q,60));regSave()}catch(e){}toast('ثبت شد ✓');kmTool('review')}
+  kmSave();try{regLog('بانک دانش',{approved:'تأیید پاسخ',withdraw:'خروج پاسخ',revise:'بازگشت پرسش',rejected:'رد پرسش'}[st]+': '+tcCut(it.q,60));regSave()}catch(e){}toast('ثبت شد');kmTool('review')}
 /* ---------- تبادل فایل ---------- */
 function kmIoV(){const me=tcUser();const myP=KM.items.filter(i=>i.asker===me&&i.st==='pending').length;return `<div class="sm-card"><h5>${ICON('upload',15)} ارسال پرسش‌ها به مسئول مقررات</h5><small style="display:block;line-height:1.9">پرسش‌های در انتظار شما (${fa(myP)}) در یک فایل ذخیره می‌شود تا برای مسئول مقررات/واحد تخصصی ارسال شود.</small><div class="sm-btns"><button class="btn pri sm" onclick="kmExport('pending')">${ICON('download',14)} فایل پرسش‌های در انتظار</button></div></div>
    <div class="sm-card"><h5>${ICON('share',15)} انتشار بانک دانش (مسئول مقررات)</h5><small style="display:block;line-height:1.9">همه پاسخ‌های تأییدشده (${fa(kmApproved().length)}) و وضعیت پرسش‌ها در یک فایل؛ کارکنان با «دریافت فایل» بانک دانش خود را به‌روز می‌کنند.</small><div class="sm-btns"><button class="btn pri sm" onclick="kmExport('all')">${ICON('download',14)} فایل بانک دانش</button></div></div>
@@ -7552,7 +7552,7 @@ function grToKb(){const G=GR_LAST;if(!G)return;try{if(typeof kmTool==='function'
 function grOpenPage(id,pg){grCss();const d=(DOCS2||[]).find(x=>x.id===id);const T=docText(id);if(!d||!T)return;const P=T.pages.find(p=>p[0]===pg);if(!P)return;
   const G=GR_LAST;const qset=new Set(G?G.qt:[]);const body=P[1].split('\n').map(l=>aiMark(l,qset)).join('\n');const k=T.pages.filter(p=>p[0]>0).map(p=>p[0]);const i=k.indexOf(pg);
   const ov=document.createElement('div');ov.className='gr-ov';ov.onclick=e=>{if(e.target===ov)ov.remove()};
-  ov.innerHTML=`<div class="gr-pg"><header><b class="grow" style="flex:1">${aiEsc(d.title)} — صفحه ${fa(pg)}</b>${i>0?`<span class="gr-lnk" id="grPrev">› صفحه قبل</span>`:''}${i>=0&&i<k.length-1?`<span class="gr-lnk" id="grNext">صفحه بعد ‹</span>`:''}<span class="gr-lnk" id="grX">بستن ✕</span></header><div class="gr-body">${body}</div><div class="gr-mini" style="padding:6px 14px;border-top:1px solid #eee">منبع: ${GR_SRC[T.src]||''}${T.f?' — فایل '+aiEsc(T.f):''}. متن با بازخوانی نوری (OCR) تهیه شده است؛ در صورت تردید در یک واژه یا رقم، به فایل PDF اصلی مراجعه کنید.</div></div>`;
+  ov.innerHTML=`<div class="gr-pg"><header><b class="grow" style="flex:1">${aiEsc(d.title)} — صفحه ${fa(pg)}</b>${i>0?`<span class="gr-lnk" id="grPrev">› صفحه قبل</span>`:''}${i>=0&&i<k.length-1?`<span class="gr-lnk" id="grNext">صفحه بعد ‹</span>`:''}<span class="gr-lnk" id="grX">بستن بستن</span></header><div class="gr-body">${body}</div><div class="gr-mini" style="padding:6px 14px;border-top:1px solid #eee">منبع: ${GR_SRC[T.src]||''}${T.f?' — فایل '+aiEsc(T.f):''}. متن با بازخوانی نوری (OCR) تهیه شده است؛ در صورت تردید در یک واژه یا رقم، به فایل PDF اصلی مراجعه کنید.</div></div>`;
   document.body.appendChild(ov);ov.querySelector('#grX').onclick=()=>ov.remove();const pv=ov.querySelector('#grPrev'),nx=ov.querySelector('#grNext');if(pv)pv.onclick=()=>{ov.remove();grOpenPage(id,k[i-1])};if(nx)nx.onclick=()=>{ov.remove();grOpenPage(id,k[i+1])}}
 
 /* ---------- جایگزینی پرسش‌وپاسخ دستیار با پاسخ مستند ---------- */
@@ -7919,8 +7919,8 @@ function igName(){const D=IG.D||{};return 'shahr-infographic-'+(toEn(String(D.no
 function igData(){const cv=$('#igCv');if(!cv)return '';if(!IG.url)IG.url=cv.toDataURL('image/png');return IG.url}
 function igPng(){const u=igData();if(!u)return;const name=igName();
   if(typeof NB!=='undefined'&&NB&&NB.saveBinary){NB.saveBinary(name,'image/png',u.split(',')[1]);return}
-  try{const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),600);toast('تصویر ذخیره شد ✓')}catch(e){igFull()}}
-function igFull(){const u=igData();if(!u)return;const d=document.createElement('div');d.className='ig-fs';d.id='igFs';d.innerHTML=`<span class="t">${igEsc(igCut((IG.D||{}).title,60))}</span><button class="x" onclick="document.getElementById('igFs').remove()">✕</button><img src="${u}" alt="اینفوگرافیک">`;d.addEventListener('click',e=>{if(e.target===d)d.remove()});document.body.appendChild(d)}
+  try{const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),600);toast('تصویر ذخیره شد')}catch(e){igFull()}}
+function igFull(){const u=igData();if(!u)return;const d=document.createElement('div');d.className='ig-fs';d.id='igFs';d.innerHTML=`<span class="t">${igEsc(igCut((IG.D||{}).title,60))}</span><button class="x" onclick="document.getElementById('igFs').remove()">بستن</button><img src="${u}" alt="اینفوگرافیک">`;d.addEventListener('click',e=>{if(e.target===d)d.remove()});document.body.appendChild(d)}
 function igCut(t,n){t=String(t||'');return t.length>n?t.slice(0,n-1)+'…':t}
 function igPrint(){const u=igData();if(!u)return;const D=IG.D||{};const body=`<img src="${u}" style="width:100%;height:auto;display:block">`;
   if(typeof cfPrintHtml==='function')cfPrintHtml('خلاصه تصویری '+(D.kind||'بخشنامه')+(D.no?' شماره '+fa(D.no):''),igEsc(D.title||'')+'، '+faDate(todayS()),body);else window.print()}
@@ -7936,7 +7936,7 @@ function igText(){const D=IG.D;if(!D)return '';const L=[];L.push('خلاصه '+D
 function igDocs(){return (DOCS2||[]).slice().sort((a,b)=>(b.custom?1:0)-(a.custom?1:0)||(sKey(b.date)||0)-(sKey(a.date)||0))}
 function igTool(id){igCss();const L=igDocs();const cur=id&&L.some(d=>d.id===id)?id:(L[0]&&L[0].id);
   $('#toolBody').innerHTML=`<div class="ai-hero ig-top" style="padding:13px 14px;background:linear-gradient(135deg,#B3121F,#4E0710);color:#fff"><b style="color:#fff">${ICON('img',17)} خلاصه تصویری بخشنامه‌ها</b><small>برای هر بخشنامه یا اطلاعیه (و به‌طور خودکار برای هر سند جدیدی که آپلود می‌شود) یک اینفوگرافیک حرفه‌ای در سه قالب و پنج پالت رنگ طراحی می‌شود؛ مناسب ابلاغ داخلی، تابلو اعلانات شعبه، پیام‌رسان و ارائه.</small></div>
-  <div class="card ig-sel"><div class="fl">سند</div><select class="inp" id="igDoc" onchange="igMount({doc:this.value})">${L.map(d=>`<option value="${d.id}" ${d.id===cur?'selected':''}>${igEsc((d.custom?'★ ':'')+igCut(d.title,70))}${d.no?' — '+fa(d.no):''}${!docAlive(d)?' (منسوخ/منقضی)':''}</option>`).join('')}</select>
+  <div class="card ig-sel"><div class="fl">سند</div><select class="inp" id="igDoc" onchange="igMount({doc:this.value})">${L.map(d=>`<option value="${d.id}" ${d.id===cur?'selected':''}>${igEsc((d.custom?'* ':'')+igCut(d.title,70))}${d.no?' — '+fa(d.no):''}${!docAlive(d)?' (منسوخ/منقضی)':''}</option>`).join('')}</select>
    <button class="btn ghost sm" style="margin-top:8px" onclick="regGuard(()=>circImport())">${ICON('upload',14)} آپلود بخشنامه جدید و طراحی خودکار</button></div>
   ${igSlot({sub:'اعداد کلیدی، تغییرات نسبت به مقررات جاری، الزامات، مدارک، ممنوعیت‌ها، مشمولین، مزیت‌ها، خط زمان و ارتباط با سایر بخشنامه‌ها؛ هر مورد با نشانی بند در متن سند.'})}`;
   showT('خلاصه تصویری بخشنامه‌ها','اینفوگرافیک حرفه‌ای آفلاین');if(cur)igMount({doc:cur})}
@@ -8144,13 +8144,13 @@ function pqCardHtml(A,R){pqCss();if(!A)return '';if(!A.pq)pqRefine(A);const Q=A.
   const old=A.doc&&typeof docAlive==='function'&&!docAlive(A.doc);
   return `<div class="card pq-card" id="pqCard"><div class="pq-hd">${ICON('shield',17)}<b>کنترل دقت و صحت تحلیل</b><span class="pq-lv ${F.lv}">${F.t}</span></div>
    ${old?'<div class="pq-f red" style="margin:6px 0"><i></i><span>این سند منسوخ یا منقضی است؛ احکام آن معتبر فرض نشده و فقط برای سابقه نمایش داده می‌شود.</span></div>':''}
-   ${F.C.map(c=>`<div class="pq-c ${c.st}"><i>${c.st==='ok'?'✓':'!'}</i><div><b>${c.t}</b><small>${pqEsc(c.d)}</small></div></div>`).join('')}
+   ${F.C.map(c=>`<div class="pq-c ${c.st}"><i>${c.st==='ok'?'منطبق':'!'}</i><div><b>${c.t}</b><small>${pqEsc(c.d)}</small></div></div>`).join('')}
    ${iss.length?`<div class="pq-pf" style="margin-top:8px">${iss.map(f=>`<div class="pq-f ${f[0]}"><i></i><span>${pqEsc(f[1])}</span></div>`).join('')}</div>`:''}
    <div class="pq-chips">${Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<span style="background:${PQ_MOD[k][1]}">${PQ_MOD[k][0]}: ${fa(n)}</span>`).join('')}</div>
    ${pri.length?`<details class="pq-det" open><summary>احکام دارای شرط، استثنا یا اختیار (${fa(pri.length)})</summary>${pri.slice(0,14).map(c=>pqRuleHtml(c,Q)).join('')}</details>`:''}
    ${rules.length>pri.length?`<details class="pq-det"><summary>همه احکام به تفکیک نوع حکم (${fa(rules.length)})</summary>${rules.slice(0,50).map(c=>pqRuleHtml(c,Q)).join('')}</details>`:''}
    <div class="pq-note">حکم صریح سند = متن همان بند با نشانی آن؛ موارد «برداشت سامانه» جدا علامت خورده‌اند. اطلاعات خارج از سند به‌عنوان حکم بخشنامه معرفی نمی‌شود و تصمیم نهایی با کارشناس و مرجع مجاز بانک است.</div></div>`}
-function pqText(A){if(!A||!A.pq)return '';const F=A.pq.final||pqFinal(A,null);return 'کنترل دقت و صحت: '+F.t+'\n'+F.C.map(c=>(c.st==='ok'?'✓ ':'! ')+c.t+' — '+c.d).join('\n')}
+function pqText(A){if(!A||!A.pq)return '';const F=A.pq.final||pqFinal(A,null);return 'کنترل دقت و صحت: '+F.t+'\n'+F.C.map(c=>(c.st==='ok'?'':'! ')+c.t+' — '+c.d).join('\n')}
 
 /* ---------- ۷) اتصال به موتورهای موجود ---------- */
 (function(){try{
@@ -8297,10 +8297,10 @@ function nxRecommend(form){const f=form||nxForm();let X=null;try{X=analyzeX(f)}c
 
 /* ---------- ۳) متن‌های خروجی ---------- */
 function nxCustText(o){const pr=(typeof PROFILE!=='undefined'&&PROFILE)||{};const B=o.basket.length?o.basket:o.recs.slice(0,1);if(!B.length)return '';
-  return '🎯 پیشنهاد ویژه بانک شهر برای شما\n\n'+B.map((r,i)=>fa(i+1)+') '+r.p.t+'\n'+r.adv.slice(0,3).map(a=>'   ✓ '+nxCut(a.t,110)).join('\n')+(r.money?'\n   ✓ با نرخ مستند '+fa(r.money.r)+'٪، قسط ماهانه تقریبی '+nxBn(r.money.i1)+' برای '+fa(r.money.n)+' ماه':'')).join('\n\n')+
+  return 'پیشنهاد ویژه بانک شهر برای شما\n\n'+B.map((r,i)=>fa(i+1)+') '+r.p.t+'\n'+r.adv.slice(0,3).map(a=>'   '+nxCut(a.t,110)).join('\n')+(r.money?'\n   • با نرخ مستند '+fa(r.money.r)+'٪، قسط ماهانه تقریبی '+nxBn(r.money.i1)+' برای '+fa(r.money.n)+' ماه':'')).join('\n\n')+
    '\n\nبانک شهر'+(pr.branch?' — شعبه '+pr.branch:'')+(pr.phone?' — تلفن '+pr.phone:'')+'\n(شرایط نهایی پس از اعتبارسنجی و طبق ضوابط بانک تعیین می‌شود)'}
 function nxStaffText(o){return 'پیشنهاد بهینه بر مبنای مزیت (موتور آفلاین)\n'+o.recs.slice(0,4).map((r,i)=>fa(i+1)+'. '+r.p.t+' — تطبیق '+fa(r.fit)+'، ارزش مزیت '+fa(r.as)+'\n'+r.adv.slice(0,4).map(a=>'   • '+a.l+': '+nxCut(a.t,120)+' ('+(a.src||'')+')'+(a.cond?' [شرط: '+nxCut(a.cond,70)+']':'')).join('\n')+
-  (r.money?'\n   • صرفه تحلیلی: نرخ '+fa(r.money.r)+'٪ در برابر سقف '+fa(r.money.mx)+'٪، حدود '+nxBn(r.money.save)+' کمتر در '+fa(r.money.n)+' ماه (منبع نرخ: '+nxCut(r.money.src,80)+')':'')+(r.warn.length?'\n   ⚠ '+r.warn.slice(0,2).join(' | '):'')).join('\n')+
+  (r.money?'\n   • صرفه تحلیلی: نرخ '+fa(r.money.r)+'٪ در برابر سقف '+fa(r.money.mx)+'٪، حدود '+nxBn(r.money.save)+' کمتر در '+fa(r.money.n)+' ماه (منبع نرخ: '+nxCut(r.money.src,80)+')':'')+(r.warn.length?'\n   هشدار: '+r.warn.slice(0,2).join(' | '):'')).join('\n')+
   (o.basket.length>1?'\n\nسبد مکمل: '+o.basket.map(r=>r.p.t).join(' + '):'')+(o.excl.length?'\n\nپیشنهاد نشد: '+o.excl.map(r=>r.p.t+' ('+nxCut((r.warn[0]||'تطبیق پایین'),70)+')').join('؛ '):'')+
   (o.next.length?'\n\nگام بعدی کارشناس:\n'+o.next.map(x=>'• '+x).join('\n'):'')+'\n\nمزیت‌ها از متن اسناد با منبع؛ امتیازها و صرفه عددی تحلیلی‌اند. تصمیم نهایی با کارشناس و مرجع مجاز بانک است.'}
 function nxBn(x){if(!(x>0))return '—';return x>=1?bn(Math.round(x*100)/100):fa(Math.round(x*1000))+' میلیون ریال'}
@@ -8379,7 +8379,7 @@ function nxRecHtml(){const F=NX.f;const hasLast=typeof LAST!=='undefined'&&LAST&
     ${r.why.slice(0,2).map(w=>`<div>• ${nxEsc(w)}</div>`).join('')}
     ${r.money?`<div class="nx-m">${ICON('calc',13)} نرخ مستند ${fa(r.money.r)}٪ در برابر سقف عقود ${fa(r.money.mx)}٪: ${r.money.capd?'برای سقف قابل دریافت ('+nxBn(r.money.A)+')، ':''}قسط ماهانه حدود <b>${nxBn(r.money.i1)}</b> به‌جای ${nxBn(r.money.i0)} و جمعاً حدود <b>${nxBn(r.money.save)}</b> سود کمتر در ${fa(r.money.n)} ماه<span class="nx-ana">محاسبه تحلیلی</span>${r.money.multi?'<small style="display:block;color:#b45309">سند چند نرخ/کارمزد دارد؛ برای پرهیز از حدس، بالاترین نرخ (کمترین صرفه) در محاسبه آمده است.</small>':''}<small style="display:block;color:var(--ink2)">منبع نرخ: ${nxEsc(nxCut(r.money.src,110))}</small></div>`:''}
     ${r.adv.length?`<div class="fl" style="font-size:11px;font-weight:800;margin-top:6px">مزیت‌های مستند (به ترتیب ارزش برای این مشتری)</div>${r.adv.slice(0,4).map(a=>`<div class="nx-a"><em>${nxEsc(a.l)}</em><div>${nxEsc(nxCut(fa(a.t),170))}${a.cond?`<small><u>شرط:</u> ${nxEsc(nxCut(fa(a.cond),110))}</small>`:''}<small>${nxEsc(a.src||'')}</small></div></div>`).join('')}`:'<small style="color:var(--ink2)">مزیت متنی ثبت‌شده‌ای برای این طرح یافت نشد؛ پیشنهاد بر پایه تطبیق پرونده است.</small>'}
-    ${r.warn.length?`<div style="color:#B45309;margin-top:5px">⚠ ${nxEsc(r.warn.slice(0,2).join(' | '))}</div>`:''}
+    ${r.warn.length?`<div style="color:#B45309;margin-top:5px">هشدار: ${nxEsc(r.warn.slice(0,2).join(' | '))}</div>`:''}
     ${r.rel.length?`<div style="margin-top:5px;font-size:10.6px;color:var(--ink2)">ارتباطات اثرگذار: ${r.rel.map(x=>{const own=r.docs.some(d=>d.id===x.a);return NX_K[x.k][3]+' «'+nxEsc(nxName(nxDoc(own?x.b:x.a)))+'»'}).join('، ')}</div>`:''}
     <div class="sm-btns"><button class="btn ghost sm" onclick="openProduct('${r.p.id}')">${ICON('doc',14)} شناسنامه طرح</button></div></div></div>`;
   return `${hasLast?`<div class="gd-chips"><span class="${NX.src==='form'?'on':''}" onclick="NX.src='form';nxTool('rec')">مشخصات دستی</span><span class="${NX.src==='last'?'on':''}" onclick="NX.src='last';nxTool('rec')">آخرین پرونده مشاوره${LAST.p.cust?' ('+nxEsc(LAST.p.cust)+')':''}</span></div>`:''}${form}
@@ -8688,10 +8688,10 @@ function fsxQ(c,pg){return {conf:Math.round((c.conf==null?1:c.conf)*100)/100,alt
 function fsxQLow(it,i){const q=it&&it.q&&it.q[i];return !!(q&&!q.ok&&q.conf<.5&&it.v[i]!=null)}
 function fsxLowList(E){const L=[];Object.values(E.items||{}).forEach(it=>{if(it.mode==='d')return;[0,1,2].forEach(i=>{if(fsxQLow(it,i))L.push({k:it.k,i})})});return L}
 function fsxQHtml(k,it,i){const q=it&&it.q&&it.q[i];if(!q||it.v[i]==null)return '';const im=q.img?`<img class="fx-ci" src="${q.img}" alt="تصویر خانه">`:'';
-  if(q.ok)return `<span class="fx-q ok">✓ تأیید کارشناس</span>`;
+  if(q.ok)return `<span class="fx-q ok">تأیید کارشناس</span>`;
   if(q.conf<.5){const al=q.alts.filter(v=>v!==it.v[i]).slice(0,3);return `${im}<span class="fx-q lo">اطمینان ${fa(Math.round(q.conf*100))}٪${q.sug!=null?`<br><b>پیشنهاد کنترل جمع:</b> <button onclick="fsxQAlt('${k}',${i},${q.sug})">${fa(num(q.sug,0))}</button>`:''}${al.length&&q.sug==null?'<br>خوانش دیگر: '+al.map(v=>`<button onclick="fsxQAlt('${k}',${i},${v})">${fa(num(v,0))}</button>`).join(''):''}<br><button onclick="fsxQOk('${k}',${i})">تأیید همین رقم</button>${q.cf?'<br>لایه متن و تصویر هم‌خوان نیستند':''}</span>`}
   if(q.src==='img'||q.src==='ocr')return `${q.src==='img'?im:''}<span class="fx-q im" title="${fsxEsc(q.note||'')}">${q.src==='img'?'از تصویر صفحه':'تشخیص نوری'} ${fa(Math.round(q.conf*100))}٪</span>`;
-  if(q.ver)return `<span class="fx-q ok" title="رقم لایه متن با تصویر صفحه تطبیق داده شد">✓ تطبیق دوگانه</span>`;return ''}
+  if(q.ver)return `<span class="fx-q ok" title="رقم لایه متن با تصویر صفحه تطبیق داده شد">تطبیق دوگانه</span>`;return ''}
 function fsxQOk(k,i){const E=FSX.E,it=E&&E.items[k];if(!it||!it.q||!it.q[i])return;it.q[i].ok=1;E.checks=fsxChecks(E);fsxTool()}
 function fsxQAlt(k,i,v){fsxEdit(k,i,String(v))}
 function fsxSlim(o){return JSON.parse(JSON.stringify(o,(k,v)=>k==='img'?undefined:v))}
@@ -8981,14 +8981,14 @@ function fsxStaffText(R){const {X,FC,A}=R;const M=FSX.E.meta,c=X.c,nl='\n';const
   L.push('');L.push('الف) وضعیت فعلی');L.push('امتیاز تحلیلی '+(X.score!=null?fa(X.score)+' از ۱۰۰ (رتبه '+X.grade+')':'—')+(X.z?'؛ Z″ آلتمن '+num(X.z.z,2):'')+'؛ نیم‌رخ: '+fsxTags(X,FC).map(t=>t[1]).join('، '));
   L.push('فروش '+bn(c.sales)+'، سود خالص '+bn(c.np)+'، حقوق مالکانه '+bn(c.eq)+(c.ocf!=null?'، جریان نقد عملیاتی '+bn(c.ocf):''));
   const sw=fsxSW(X);if(sw.s.length)L.push('نقاط قوت: '+sw.s.map(r=>r.l+' '+fnFmt(r.u,r.v[0])).join('، '));if(sw.w.length)L.push('نقاط ضعف: '+sw.w.map(r=>r.l+' '+fnFmt(r.u,r.v[0])).join('، '));
-  X.L.forEach(f=>L.push((f.lv==='red'?'⛔ ':'⚠ ')+f.t+': '+f.d));
+  X.L.forEach(f=>L.push((f.lv==='red'?'[مغایر] ':'[هشدار] ')+f.t+': '+f.d));
   if(FC&&FC.S){L.push('');L.push('ب) پیش‌بینی (سناریوی پایه؛ رشد فروش '+fnFmt('g',FC.g)+' — '+FC.gSrc+')');FC.S.base.y.forEach(y=>L.push((FC.fy?fa(FC.fy+y.t):'سال +'+fa(y.t))+': فروش '+bn(y.o.sales)+'، سود خالص '+bn(y.o.np)+'، نسبت جاری '+num(y.r('cur'),2)+'، نسبت بدهی '+fnPct(y.r('debt'),0)+(y.gap>0?'، کسری منابع '+bn(y.gap):'')+'، رتبه تحلیلی '+(y.grade||'—')));
     FC.W.forEach(w=>L.push('• '+w[1]+'؛ '+w[2]));L.push('پیش‌بینی تحلیلی بر پایه روند گذشته و فرض‌های اعلام‌شده است؛ قاعده بانکی یا تضمین نیست.')}
   if(A){L.push('');L.push('ج) راهکار افزایش تعامل (بر پایه طرح‌ها و بخشنامه‌های جاری)');A.L.slice(0,7).forEach((o,i)=>{L.push(fa(i+1)+') '+o.p.t+(o.st==='bad'?' [فعلاً قابل ارائه نیست]':o.st==='warn'?' [مشروط]':'')+' — '+o.why+(o.vol!=null?'؛ ظرفیت تحلیلی '+bn(o.vol)+' ('+o.volL+')':''));o.ev.forEach(e=>L.push('   منبع: '+e.src+' — «'+String(e.t).slice(0,150)+'»'));o.warn.forEach(w=>L.push('   شرط/هشدار: '+w))});
     if(X.rec)L.push(X.rec.amt>0?'برآورد مبلغ قابل پیشنهاد: '+bn(X.rec.amt)+' (قید تعیین‌کننده: '+X.rec.bind+')':'نیاز افزوده سال جاری: ندارد (تسهیلات کوتاه‌مدت فعلی '+bn(X.c.stl||0)+' نیاز تحلیلی را پوشش می‌دهد)'+(FC&&FC.S&&FC.S.base.y[0].gap>0?'؛ نیاز منابع جدید سال آینده (سناریوی پایه): '+bn(FC.S.base.y[0].gap):''))}
   L.push('');L.push('این تحلیل کمک‌تصمیم است؛ تصمیم نهایی اعتباری با کارشناس و مرجع مجاز بانک است و ارقام باید با صورت مالی اصلی تطبیق داده شود.');return L.join(nl)}
-function fsxCustText(R){const {A}=R;const M=FSX.E.meta;const L=['🏦 پیشنهاد همکاری بانک شهر'+(M.co?' برای '+M.co:''),''];const ok=A?A.L.filter(o=>o.st!=='bad').slice(0,4):[];
-  ok.forEach((o,i)=>{L.push(fa(i+1)+') '+o.p.t);const e=o.ev[0];if(e)L.push('   ✓ '+String(e.t).replace(/^[^:—]{0,40}—\s*شرط:\s*/,'').slice(0,140));});
+function fsxCustText(R){const {A}=R;const M=FSX.E.meta;const L=['پیشنهاد همکاری بانک شهر'+(M.co?' برای '+M.co:''),''];const ok=A?A.L.filter(o=>o.st!=='bad').slice(0,4):[];
+  ok.forEach((o,i)=>{L.push(fa(i+1)+') '+o.p.t);const e=o.ev[0];if(e)L.push('   '+String(e.t).replace(/^[^:—]{0,40}—\s*شرط:\s*/,'').slice(0,140));});
   L.push('');L.push('همراه شما در تأمین سرمایه در گردش، زنجیره تأمین، خدمات کارکنان و مدیریت نقدینگی.');L.push('(شرایط نهایی پس از اعتبارسنجی و طبق ضوابط بانک تعیین می‌شود)');L.push('بانک شهر');return L.join('\n')}
 
 /* ---------- ۹) ذخیره ---------- */
@@ -9173,7 +9173,7 @@ function fsxCusHtml(R){fsxCusCss();const D=fsxCusD(R);if(!D)return '<div class="
   const st=s=>s&&FSX_CST[s]?`<span class="s" style="color:${FSX_CST[s][1]};background:${FSX_CST[s][2]}">${FSX_CST[s][0]}</span>`:'<span class="eq">—</span>';
   return `<div class="fxc" id="fxcCard"><div class="fxc-h"><small>بانک شهر — خلاصه کلیدی برای مشتری</small><h4>${fsxEsc(D.co)}</h4><p>وضعیت مالی${D.fy?' سال مالی '+D.fy:''} و پیشنهاد همکاری</p></div>
    ${D.grade?`<div class="fxc-g"><div class="b" style="background:${col}">${D.grade}</div><div class="m"><small>رتبه تحلیلی صورت‌های مالی</small><b>امتیاز ${D.score!=null?fa(D.score):'—'} از ۱۰۰</b><div class="bar"><i style="width:${Math.max(4,Math.min(100,D.score||0))}%;background:${col}"></i></div></div></div>`:''}
-   ${D.hi.length?`<div class="fxc-hl">${D.hi.map(h=>`<span>✓ ${fsxEsc(h)}</span>`).join('')}</div>`:''}
+   ${D.hi.length?`<div class="fxc-hl">${D.hi.map(h=>`<span>${fsxEsc(h)}</span>`).join('')}</div>`:''}
    <table class="fxc-t"><tr><th>شاخص</th><th>${D.y0}</th>${D.y1?`<th>${D.y1}</th><th>تغییر</th>`:''}<th>وضعیت</th></tr>
    ${D.rows.map(r=>`<tr><td><b>${r.l}</b><small>${r.h}</small></td><td class="c">${r.c}</td>${D.y1?`<td class="p">${r.p}</td><td>${fsxCusChg(r)}</td>`:''}<td>${st(r.st)}</td></tr>`).join('')}</table>
    <div class="fxc-u">مبالغ به ${D.uT}</div>
@@ -9181,8 +9181,8 @@ function fsxCusHtml(R){fsxCusCss();const D=fsxCusD(R);if(!D)return '<div class="
    ${D.offers.length?`<div class="fxc-sec">${ICON('target',13)} پیشنهاد همکاری بانک شهر</div><ul class="fxc-f">${D.offers.map((o,i)=>`<li><i>${fa(i+1)}</i>${fsxEsc(o)}</li>`).join('')}</ul>`:''}
    <div class="fxc-n">منبع ارقام: ${D.src}. ${FSX_CNOTE}${D.date?'<br>'+fsxEsc(D.date):''}${D.exp?'، کارشناس: '+fsxEsc(D.exp):''}${D.br?'، شعبه '+fsxEsc(D.br):''}</div></div>
    <div class="sm-btns"><button class="btn pri sm" onclick="fsxCusPng()">${ICON('img',14)} ذخیره تصویر برای ارسال</button><button class="btn ghost sm" onclick="fsxCusPrint()">${ICON('print',14)} چاپ / PDF</button><button class="btn ghost sm" onclick="nativeCopy(fsxCusText(FSX.last))">${ICON('copy',14)} کپی متن</button></div>`}
-function fsxCusText(R){const D=fsxCusD(R||FSX.last||fsxAnalyze());if(!D)return '';const L=['🏦 بانک شهر — خلاصه وضعیت مالی '+D.co+(D.fy?'، سال مالی '+D.fy:'')];
-  if(D.grade)L.push('رتبه تحلیلی: '+D.grade+'، امتیاز '+(D.score!=null?fa(D.score):'—')+' از ۱۰۰');if(D.hi.length)L.push('✓ '+D.hi.join('، '));L.push('');
+function fsxCusText(R){const D=fsxCusD(R||FSX.last||fsxAnalyze());if(!D)return '';const L=['بانک شهر — خلاصه وضعیت مالی '+D.co+(D.fy?'، سال مالی '+D.fy:'')];
+  if(D.grade)L.push('رتبه تحلیلی: '+D.grade+'، امتیاز '+(D.score!=null?fa(D.score):'—')+' از ۱۰۰');if(D.hi.length)L.push(''+D.hi.join('، '));L.push('');
   D.rows.forEach(r=>L.push('• '+r.l+': '+r.c+(D.y1&&r.p!=='—'?' (سال قبل '+r.p+(r.chg?'، '+(r.k==='debt'?(r.dir<0?'افزایش ':'کاهش '):(r.dir>0?'افزایش ':'کاهش '))+r.chg:'')+')':'')+(r.st?'، '+FSX_CST[r.st][0]:'')));
   L.push('(مبالغ به '+D.uT+')');if(D.out)L.push('','چشم‌انداز فروش (سناریوی پایه، '+D.out.g+'، تحلیلی): '+D.out.l[0]+': '+D.out.v[0]+'، '+D.out.l[1]+': '+D.out.v[1]);
   if(D.offers.length){L.push('','پیشنهاد همکاری:');D.offers.forEach((o,i)=>L.push(fa(i+1)+') '+o))}L.push('','منبع ارقام: '+D.src+'. '+FSX_CNOTE,'بانک شهر');return L.join('\n')}
@@ -9201,7 +9201,7 @@ function fsxCusPaint(c,D,dry){const W=1080,P=44,IW=W-2*P;let y=0;const T=(t,x,yy
       const bw=tx-P-40,bx=P+30;c.fillStyle='#F1EBDD';igRR(c,bx,y+112,bw,12,6);c.fill();c.fillStyle=col;const fw=bw*Math.max(.04,Math.min(1,(D.score||0)/100));igRR(c,bx+bw-fw,y+112,fw,12,6);c.fill()}
     y+=h+18}else y=320;
   /* نکات برجسته */
-  if(D.hi.length){let x=W-P;if(!dry)c.font=F(22,600);const rowH=48;let yy=y;D.hi.forEach(h=>{const t='✓ '+h;c.font=F(22,600);const w=c.measureText(t).width+36;if(x-w<P){x=W-P;yy+=rowH+8}if(!dry){c.fillStyle='#E8F6EE';igRR(c,x-w,yy,w,rowH,24);c.fill();T(t,x-18,yy+32,F(22,600),'#1E6B47')}x-=w+10});y=yy+rowH+22}
+  if(D.hi.length){let x=W-P;if(!dry)c.font=F(22,600);const rowH=48;let yy=y;D.hi.forEach(h=>{const t=''+h;c.font=F(22,600);const w=c.measureText(t).width+36;if(x-w<P){x=W-P;yy+=rowH+8}if(!dry){c.fillStyle='#E8F6EE';igRR(c,x-w,yy,w,rowH,24);c.fill();T(t,x-18,yy+32,F(22,600),'#1E6B47')}x-=w+10});y=yy+rowH+22}
   /* جدول */
   const cols=D.y1?[['l',380],['c',200],['p',170],['g',130],['s',120]]:[['l',520],['c',300],['s',180]];const cx={};let xx=W-P;cols.forEach(([k,w])=>{cx[k]=[xx-w,xx];xx-=w});
   const hh=62;if(!dry){c.fillStyle='#F7F1E6';igRR(c,P,y,IW,hh,18);c.fill()}
@@ -9227,7 +9227,7 @@ async function fsxCusCanvas(){const R=FSX.last||fsxAnalyze();const D=fsxCusD(R);
 function fsxCusName(){const co=String((FSX.E&&FSX.E.meta.co)||'').replace(/شرکت|\(.*?\)|سهامی|خاص|عام/g,'').trim().replace(/\s+/g,'-').slice(0,30);return 'shahr-summary-'+(co||'customer')+'.png'}
 async function fsxCusPng(){const cv=await fsxCusCanvas();if(!cv)return;const u=cv.toDataURL('image/png');const name=fsxCusName();
   if(typeof NB!=='undefined'&&NB&&NB.saveBinary){NB.saveBinary(name,'image/png',u.split(',')[1]);return}
-  try{const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),600);toast('تصویر خلاصه ذخیره شد ✓')}catch(e){}}
+  try{const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),600);toast('تصویر خلاصه ذخیره شد')}catch(e){}}
 async function fsxCusPrint(){const cv=await fsxCusCanvas();if(!cv)return;const u=cv.toDataURL('image/png');const M=FSX.E.meta;const body=`<img src="${u}" style="width:100%;max-width:720px;height:auto;display:block;margin:0 auto">`;
   if(typeof cfPrintHtml==='function')cfPrintHtml('خلاصه کلیدی وضعیت مالی'+(M.co?' — '+M.co:''),'بانک شهر، '+(typeof faDate==='function'&&typeof todayS==='function'?faDate(todayS()):''),body);else window.print()}
 
@@ -9479,7 +9479,7 @@ function cmListRefresh(){const e=document.getElementById('cmList');if(!e)return;
   if(CM_UI.q)R=R.filter(x=>(qd&&x.C.nid.includes(qd))||(q&&(cmNameKey(x.C.name).includes(q)||x.C.aka.some(a=>cmNameKey(a).includes(q)))));if(CM_UI.f==='red')R=R.filter(x=>x.E.red.length);else if(CM_UI.f==='stale')R=R.filter(x=>cy&&x.E.last&&x.E.last<cy-1);else if(CM_UI.f==='fup')R=R.filter(x=>x.E.I.over.length);
   R.sort((a,b)=>b.E.red.length-a.E.red.length||(b.C.upd>a.C.upd?1:-1));e.innerHTML=cmRowsHtml(R)}
 function cmNewCust(){const n=cmNidCheck(($('#cmNewId')||{}).value);if(!n.ok){toast(n.e);return}const nm=(($('#cmNewName')||{}).value||'').trim();if(!nm){toast('نام مشتری را وارد کنید');return}
-  if(cmCust(n.id)){toast('این شناسه قبلاً ثبت شده است');cmOpen(n.id);return}cmUpsert(n,nm,($('#cmNewSec')||{}).value||'');cmPersist();CM_UI.add=false;toast('پرونده ایجاد شد ✓');cmOpen(n.id)}
+  if(cmCust(n.id)){toast('این شناسه قبلاً ثبت شده است');cmOpen(n.id);return}cmUpsert(n,nm,($('#cmNewSec')||{}).value||'');cmPersist();CM_UI.add=false;toast('پرونده ایجاد شد');cmOpen(n.id)}
 function cmOpen(nid){CM_UI.nid=nid;CM_UI.v='cust';CM_UI.tab=CM_UI.tab||'sum';if(typeof SM_STACK!=='undefined'){if(!SM_STACK.length)SM_STACK=['hub'];if(SM_STACK[SM_STACK.length-1]!=='cmd')SM_STACK.push('cmd')}cmTool();try{document.getElementById('toolBody').scrollTop=0}catch(e){}}
 
 /* ---------- پرونده مشتری ---------- */
@@ -9546,24 +9546,24 @@ function cmDecAdd(nid){const C=cmCust(nid);if(!C)return;const type=$('#cmDt').va
   const E=cmEngine(C);const d={id:Date.now(),at:new Date().toISOString(),type,auth,prod,amt,note,fy:E.last||null,by:(typeof PROFILE!=='undefined'&&PROFILE&&PROFILE.name)||'',ews:E.red.length};C.D.push(d);
   const tl=(CM_DT.find(x=>x[0]===type)||CM_DT[6])[1];C.log.unshift({at:d.at,t:'ثبت تصمیم: '+tl+(prod?' — '+prod:'')+(amt!=null?' ('+bn(amt)+')':'')});C.upd=d.at;
   if(fd&&typeof smFupAdd==='function')smFupAdd({t:'پیگیری پرونده '+C.name+(prod?': '+prod:''),cust:C.name,nid:C.nid,kind:'other',due:smDay(fd)});
-  cmPersist();toast('تصمیم در پرونده ثبت شد ✓');cmTool()}
+  cmPersist();toast('تصمیم در پرونده ثبت شد');cmTool()}
 function cmDecDel(nid,id){const C=cmCust(nid);if(!C||!confirm('این تصمیم از پرونده حذف شود؟'))return;const d=C.D.find(x=>x.id===id);C.D=C.D.filter(x=>x.id!==id);C.log.unshift({at:new Date().toISOString(),t:'حذف تصمیم ثبت‌شده'+(d&&d.prod?' ('+d.prod+')':'')});cmPersist();cmTool()}
 function cmSnapDel(nid,id){const C=cmCust(nid);if(!C)return;const s=C.S.find(x=>x.id===id);if(!s||!confirm('تحلیل سال مالی '+fa(s.fy)+' از پرونده حذف شود؟'))return;C.S=C.S.filter(x=>x.id!==id);C.upd=new Date().toISOString();C.log.unshift({at:C.upd,t:'حذف تحلیل سال مالی '+fa(s.fy)});cmPersist();cmTool()}
 function cmSnapF(C,s){return {cust:C.name,nid:C.nid,sector:s.sector||C.sector||'production',newCo:false,audited:!!s.audited,opinion:s.opinion||'',unit:'b',ny:Math.max(1,s.Y.length),fy:String(s.fy),Y:s.Y.map(y=>Object.assign({},y.d)).concat([{},{},{}]).slice(0,3),X:{kind:'wc',term:12,rate:''},tab:'bs',out:'sum'}}
 function cmSnapOpen(nid,id){const C=cmCust(nid);if(!C)return;const s=C.S.find(x=>x.id===id);if(!s)return;
   if(s.ref&&typeof fsxStore==='function'&&fsxStore().some(x=>x.id===s.ref)){SM_STACK.push('fsx');fsxLoad(s.ref);return}
   SM_FIN=cmSnapF(C,s);SM_STACK.push('fin');smFin();toast('ارقام سال '+fa(s.fy)+' در تحلیل جامع باز شد (میلیارد ریال)')}
-function cmEditCust(nid){const C=cmCust(nid);if(!C)return;const nm=($('#cmEdN').value||'').trim();if(!nm){toast('نام را وارد کنید');return}if(nm!==C.name)C.log.unshift({at:new Date().toISOString(),t:'ویرایش نام: «'+C.name+'» ← «'+nm+'»'});C.name=nm;C.aka=C.aka.filter(a=>cmNameKey(a)!==cmNameKey(nm));C.sector=$('#cmEdS').value||'';C.upd=new Date().toISOString();cmPersist();toast('ذخیره شد ✓');cmTool()}
+function cmEditCust(nid){const C=cmCust(nid);if(!C)return;const nm=($('#cmEdN').value||'').trim();if(!nm){toast('نام را وارد کنید');return}if(nm!==C.name)C.log.unshift({at:new Date().toISOString(),t:'ویرایش نام: «'+C.name+'» ← «'+nm+'»'});C.name=nm;C.aka=C.aka.filter(a=>cmNameKey(a)!==cmNameKey(nm));C.sector=$('#cmEdS').value||'';C.upd=new Date().toISOString();cmPersist();toast('ذخیره شد');cmTool()}
 function cmDelCust(nid){const C=cmCust(nid);if(!C)return;if(!confirm('پرونده «'+C.name+'» با همه تحلیل‌ها و تصمیم‌ها حذف شود؟ این کار برگشت‌پذیر نیست (مگر از فایل پشتیبان).'))return;delete cmLoad().C[nid];cmPersist();CM_UI.v='home';if(typeof SM_STACK!=='undefined'&&SM_STACK[SM_STACK.length-1]==='cmd')SM_STACK.pop();toast('پرونده حذف شد');cmTool()}
 function cmNewAnalysis(nid){const C=cmCust(nid);CM_PRESET=C?{nid:C.nid,name:C.name,t:Date.now()}:null;FSX.st='up';FSX.E=null;if(typeof SM_STACK!=='undefined')SM_STACK.push('fsx');fsxTool();toast('فایل صورت مالی «'+(C?C.name:'')+'» را انتخاب کنید؛ شناسه به‌طور خودکار درج می‌شود')}
 
 /* ---------- ۸) متن، چاپ، پشتیبان ---------- */
-function cmText(E){const C=E.C,L=[];L.push('🗂 پرونده حافظه تحلیل مشتری — '+C.name);L.push(cmKindL(C.kind)+': '+fa(C.nid)+(C.sector?'، '+cmSecL(C.sector):''));
+function cmText(E){const C=E.C,L=[];L.push('پرونده حافظه تحلیل مشتری — '+C.name);L.push(cmKindL(C.kind)+': '+fa(C.nid)+(C.sector?'، '+cmSecL(C.sector):''));
   if(E.S){L.push('مسیر پیشنهادی (تحلیلی): '+E.S.P[1]+'، شاخص حافظه '+fa(E.S.idx)+' از ۱۰۰');E.S.why.forEach(w=>L.push('• '+w))}
   L.push('');L.push('موتور چندلایه:');E.layers.forEach((l,i)=>L.push(fa(i+1)+') '+CM_LAYERS[i]+': '+l.t));
   if(E.ys.length){L.push('');L.push('روند (مبالغ به میلیارد ریال):');const ys=E.ys.slice(-5);L.push('سال: '+ys.map(fa).join('، '));['sales','np','nm','debt','cur','score'].forEach(k=>{const t=E.T.find(x=>x.k===k);L.push(t.l+': '+ys.map(fy=>cmFmtM(t.u,cmVal(E.YA,fy,k))).join('، ')+(t.t?' ('+(t.t==='up'?'افزایشی':t.t==='down'?'کاهشی':'بدون تغییر معنادار')+')':''))});L.push('رتبه: '+ys.map(fy=>E.YA[fy].grade||'—').join('، '))}
-  if(E.W.length){L.push('');L.push('هشدارها:');E.W.forEach(w=>L.push((w.lv==='red'?'🔴 ':'🟠 ')+w.t+' — '+w.d))}
-  if(E.G.length){L.push('');L.push('نشانه‌های مثبت:');E.G.forEach(w=>L.push('🟢 '+w.t))}
+  if(E.W.length){L.push('');L.push('هشدارها:');E.W.forEach(w=>L.push((w.lv==='red'?'[مغایر] ':'[نیازمند بررسی] ')+w.t+' — '+w.d))}
+  if(E.G.length){L.push('');L.push('نشانه‌های مثبت:');E.G.forEach(w=>L.push('[مطابق] '+w.t))}
   if(E.S&&E.S.nx.length){L.push('');L.push('اقدامات بعدی:');E.S.nx.forEach(x=>L.push('• '+x[0]))}
   if(E.I.D.length){L.push('');L.push('آخرین تصمیم: '+((CM_DT.find(x=>x[0]===E.I.D[0].type)||CM_DT[6])[1])+(E.I.D[0].prod?' — '+E.I.D[0].prod:'')+' ('+shamsi(new Date(E.I.D[0].at))+')')}
   L.push('');L.push('این خلاصه کمک‌تصمیم است؛ تصمیم نهایی اعتباری با کارشناس و مرجع مجاز بانک است.');return L.join('\n')}
@@ -9573,7 +9573,7 @@ function cmPrint(nid){const C=cmCust(nid);if(!C)return;const E=cmEngine(C);
 function cmPrintPortfolio(){const R=cmList().map(C=>({C,E:cmEngine(C)})).sort((a,b)=>b.E.red.length-a.E.red.length);
   const body=`<table class="cm-t" style="min-width:0"><tr><th>مشتری</th><th>شناسه</th><th>آخرین سال</th><th>رتبه</th><th>مسیر پیشنهادی</th><th>هشدار</th></tr>${R.map(({C,E})=>`<tr><td>${cmEsc(C.name)}</td><td>${fa(C.nid)}</td><td>${E.last?fa(E.last):'—'}</td><td>${E.lastA&&E.lastA.grade?E.lastA.grade:'—'}</td><td>${E.S?E.S.P[1]:'—'}</td><td>${fa(E.red.length)} قرمز، ${fa(E.org.length)} نارنجی</td></tr>`).join('')}</table>`;cmCss();cfPrintHtml('فهرست پرونده‌های حافظه تحلیل مشتری',fa(R.length)+' مشتری — '+shamsi(),body)}
 function cmExport(){const D=cmLoad();const txt=JSON.stringify({app:'shahr-credit-advisor',type:'cmem',v:1,at:new Date().toISOString(),by:(typeof PROFILE!=='undefined'&&PROFILE&&PROFILE.name)||'',branch:(typeof PROFILE!=='undefined'&&PROFILE&&PROFILE.branch)||'',C:D.C});
-  const name='shahr-customer-memory-'+toEn(todayS()).replace(/\D/g,'')+'.json';if(typeof tcSaveFile==='function'){tcSaveFile(name,txt,'application/json');return}try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),500);toast('فایل پشتیبان ذخیره شد ✓')}catch(e){nativeCopy(txt)}}
+  const name='shahr-customer-memory-'+toEn(todayS()).replace(/\D/g,'')+'.json';if(typeof tcSaveFile==='function'){tcSaveFile(name,txt,'application/json');return}try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),500);toast('فایل پشتیبان ذخیره شد')}catch(e){nativeCopy(txt)}}
 function cmPickFile(){CM_PICK=1;if(typeof NB!=='undefined'&&NB&&NB.openFile){NB.openFile();return}const i=document.createElement('input');i.type='file';i.accept='.json,application/json,text/plain';i.onchange=()=>{const f=i.files[0];CM_PICK=0;if(!f)return;const rd=new FileReader();rd.onload=()=>cmImport(rd.result);rd.readAsText(f)};i.click()}
 function cmImport(txt){let d;try{d=JSON.parse(String(txt||'').trim())}catch(e){toast('محتوای فایل معتبر نیست');return {ok:false}}if(!d||d.type!=='cmem'||!d.C||typeof d.C!=='object'){toast('این فایل، پشتیبان حافظه تحلیل مشتری نیست');return {ok:false}}
   const D=cmLoad();let nc=0,ns=0,nd=0,bad=0;Object.values(d.C).forEach(X=>{const n=cmNidCheck(X&&X.nid);if(!n.ok||!Array.isArray(X.S)){bad++;return}let C=D.C[n.id];
@@ -9589,7 +9589,7 @@ function cmLegacy(){const out=[];try{(typeof fsxStore==='function'?fsxStore():[]
   try{(typeof fnStore==='function'?fnStore():[]).forEach(x=>{if(x&&x.F&&!cmNidCheck(x.F.nid).ok)out.push({k:'fin',id:x.id,co:x.cust,fy:x.fy,date:x.date,score:x.score,grade:x.grade})})}catch(e){}return out}
 function cmLegacyHtml(L){return `<div class="card"><div class="ch"><span class="bar"></span>${ICON('history',15)} تحلیل‌های ذخیره‌شده بدون شناسه (${fa(L.length)})</div><div class="fn-mini" style="margin-bottom:6px">این تحلیل‌ها پیش از حافظه مشتری ذخیره شده‌اند. شناسه ملی صحیح را وارد و «اتصال» را بزنید تا به سابقه مشتری افزوده شوند. شناسه از نام حدس زده نمی‌شود.</div>
    <input class="inp" id="cmLegId" inputmode="numeric" placeholder="شناسه ملی / کد ملی برای اتصال" style="margin-bottom:6px">${L.slice(0,30).map(x=>`<div class="sm-task"><div class="grow"><b>${cmEsc(x.co||'بدون نام')}</b><small>سال مالی ${x.fy?fa(x.fy):'—'}، ${x.k==='fsx'?'تحلیلگر PDF':'تحلیل جامع'}، ${shamsi(new Date(x.date))}${x.score!=null?'، امتیاز '+fa(x.score)+' ('+x.grade+')':''}</small></div><button class="ib2" onclick="cmLegAttach('${x.k}',${x.id})">اتصال</button></div>`).join('')}</div>`}
-function cmLegAttach(k,id){const n=cmNidCheck(($('#cmLegId')||{}).value);if(!n.ok){toast(n.e);return}const r=cmAttach(k,id,n.id);if(!r.ok){toast(r.e);return}toast('به پرونده «'+r.C.name+'» افزوده شد ✓');cmTool()}
+function cmLegAttach(k,id){const n=cmNidCheck(($('#cmLegId')||{}).value);if(!n.ok){toast(n.e);return}const r=cmAttach(k,id,n.id);if(!r.ok){toast(r.e);return}toast('به پرونده «'+r.C.name+'» افزوده شد');cmTool()}
 function cmAttach(k,id,nid){const sF=SM_FIN,sE=FSX.E,sL=FSX.last;let res;
   try{if(k==='fsx'){const L=fsxStore();const x=L.find(y=>y.id===id);if(!x)return {ok:false,e:'تحلیل یافت نشد'};if(!x.fy&&!(x.E.meta&&x.E.meta.fy))return {ok:false,e:'سال مالی این تحلیل ثبت نشده است؛ ابتدا آن را باز و سال مالی را وارد کنید'};
       FSX.E=JSON.parse(JSON.stringify(x.E));const R=fsxAnalyze();const S=cmSnap(SM_FIN,R,'pdf',{file:x.E.src||'',at:x.date,q:{low:typeof fsxLowList==='function'?fsxLowList(FSX.E).length:0,red:(FSX.E.checks||[]).filter(c=>c.lv==='red').length,ocr:!!FSX.E.ocr},ref:x.id,by:'',br:''});
@@ -9601,8 +9601,8 @@ function cmAttach(k,id,nid){const sF=SM_FIN,sE=FSX.E,sL=FSX.last;let res;
 /* ---------- ۱۰) اتصال به تحلیلگر PDF (fsa.js) ---------- */
 function cmHint(nid,cur){const d=cmDig(nid);if(!d)return '<div class="cm-hint info">شناسه ملی (۱۱ رقم) یا کد ملی (۱۰ رقم) را وارد کنید تا تحلیل در حافظه مشتری ثبت شود و روند و تصمیم‌های بعدی بر پایه سابقه انجام شود.</div>';
   const n=cmNidCheck(d);if(!n.ok)return `<div class="cm-hint bad">${n.e}</div>`;const C=cmCust(n.id);
-  if(!C)return `<div class="cm-hint ok">✓ ${cmKindL(n.kind)} معتبر است؛ پرونده جدید در حافظه ایجاد می‌شود.</div>`;const E=cmEngine(C);
-  return `<div class="cm-hint ok">✓ پرونده «${cmEsc(C.name)}» در حافظه: ${fa(C.S.length)} تحلیل${E.ys.length?' (سال‌های '+E.ys.map(fa).join('، ')+')':''}${E.lastA?'، آخرین رتبه '+E.lastA.grade:''}${cur&&cmNameKey(cur)!==cmNameKey(C.name)&&!C.aka.some(a=>cmNameKey(a)===cmNameKey(cur))?`<br><b style="color:#B91C1C">نام سند («${cmEsc(cur)}») با نام پرونده متفاوت است؛ شناسه را دوباره کنترل کنید.</b>`:''}</div>`}
+  if(!C)return `<div class="cm-hint ok">${cmKindL(n.kind)} معتبر است؛ پرونده جدید در حافظه ایجاد می‌شود.</div>`;const E=cmEngine(C);
+  return `<div class="cm-hint ok">پرونده «${cmEsc(C.name)}» در حافظه: ${fa(C.S.length)} تحلیل${E.ys.length?' (سال‌های '+E.ys.map(fa).join('، ')+')':''}${E.lastA?'، آخرین رتبه '+E.lastA.grade:''}${cur&&cmNameKey(cur)!==cmNameKey(C.name)&&!C.aka.some(a=>cmNameKey(a)===cmNameKey(cur))?`<br><b style="color:#B91C1C">نام سند («${cmEsc(cur)}») با نام پرونده متفاوت است؛ شناسه را دوباره کنترل کنید.</b>`:''}</div>`}
 function cmNidField(){const M=FSX.E.meta;const pick=M.nidConf?`<div class="cm-hint bad">شناسه ملی خوانده‌شده از سند (${fa(M.nidConf.doc)}) با پرونده انتخاب‌شده (${fa(M.nidConf.pre)}) متفاوت است؛ هیچ‌یک خودکار انتخاب نشد.<br><button onclick="cmNidSet('${M.nidConf.doc}','doc')">شناسه سند</button><button onclick="cmNidSet('${M.nidConf.pre}','pre')">شناسه پرونده</button></div>`:'';
   const bad=M.nidBad||[];const mul=!M.nid&&M.nidMulti&&M.nidMulti.length>1?`<div class="cm-hint info">چند شناسه ملی معتبر در سند یافت شد (مثلاً طرفین قرارداد)؛ شناسه این مشتری را انتخاب کنید:<br>${M.nidMulti.map(x=>`<button onclick="cmNidSet('${x}','doc')">${fa(x)}</button>`).join('')}</div>`:'';
   return `<div class="full"><div class="fl">شناسه ملی / کد ملی مشتری ${M.nidSrc==='doc'?'<small style="color:#1E8A5A">(خوانده‌شده از سند، رقم کنترل معتبر)</small>':M.nidSrc==='pre'?'<small style="color:#1F5F8B">(از پرونده حافظه)</small>':'<small>(برای حافظه تحلیل مشتری)</small>'}</div><input class="inp" id="cmNid" inputmode="numeric" value="${M.nid?fa(M.nid):''}" placeholder="۱۱ رقم برای اشخاص حقوقی، ۱۰ رقم برای اشخاص حقیقی" onchange="cmNidSet(this.value,'user')">${pick}${mul}${bad.length?`<div class="cm-hint bad">شناسه ${bad.map(x=>fa(x)).join('، ')} در سند یافت شد ولی رقم کنترل آن نامعتبر است؛ درج نشد.</div>`:''}<div id="cmNidHint">${cmHint(M.nid,M.co)}</div></div>`}
@@ -9617,19 +9617,19 @@ function cmStrip(R){if(!FSX.E)return '';cmCss();const M=FSX.E.meta;const n=cmNid
   return `<div class="cm-strip"><div class="h">${ICON('users',15)} حافظه تحلیل مشتری — ${C?'پرونده موجود':'پرونده جدید'}${had?'<span class="cm-bd o">سال '+fa(fy)+' قبلاً ثبت شده</span>':''}</div>
     <small>${cmEsc(C?C.name:(M.co||''))}، ${cmKindL(n.kind)}: ${fa(n.id)}${C?'؛ '+fa(C.S.length)+' تحلیل قبلی'+(C.D.length?'، '+fa(C.D.length)+' تصمیم':''):''}</small>
     ${Ev?`<div class="d"><div><b>${prevS?prevS.grade+' ← '+(R.X.grade||'—'):(R.X.grade||'—')}</b><small>${prevS?'رتبه '+fa(prevS.fy)+' ← '+fa(fy):'رتبه فعلی'}</small></div><div><b style="color:${dsc==null?'inherit':dsc>=0?'#1E8A5A':'#DC2626'}">${dsc==null?fa(R.X.score):(dsc>=0?'+':'−')+fa(Math.abs(dsc))}</b><small>${dsc==null?'امتیاز':'تغییر امتیاز'}</small></div><div><b style="color:${Ev.red.length?'#DC2626':Ev.org.length?'#EA580C':'#1E8A5A'}">${fa(Ev.W.length)}</b><small>هشدار سوابق</small></div></div>
-     ${Ev.S?`<small>مسیر پیشنهادی با احتساب این تحلیل: <span class="cm-pos" style="background:${Ev.S.P[2]}">${Ev.S.P[1]}</span></small>`:''}${Ev.W.slice(0,3).map(w=>`<small>${w.lv==='red'?'🔴':'🟠'} ${w.t}</small>`).join('')}`:''}
+     ${Ev.S?`<small>مسیر پیشنهادی با احتساب این تحلیل: <span class="cm-pos" style="background:${Ev.S.P[2]}">${Ev.S.P[1]}</span></small>`:''}${Ev.W.slice(0,3).map(w=>`<small>${w.lv==='red'?'[مغایر]':'[نیازمند بررسی]'} ${w.t}</small>`).join('')}`:''}
     <div class="sm-btns" style="margin-top:6px"><button class="btn pri sm" onclick="fsxSave()">${ICON('save',14)} ${had?'به‌روزرسانی پرونده مشتری':'ثبت در پرونده مشتری'}</button>${C?`<button class="btn ghost sm" onclick="cmOpen('${n.id}')">${ICON('users',14)} مشاهده پرونده</button>`:''}</div></div>`}
 function cmSaveFsx(){const E=FSX.E;if(!E)return null;const n=cmNidCheck(E.meta.nid);if(!n.ok)return null;const R=fsxAnalyze();
   const S=cmSnap(SM_FIN,R,'pdf',{file:E.src||FSX.file||'',q:cmQ(E),ref:FSX.id||null});const r=cmAdd(n.id,E.meta.co,E.meta.sector,S);
-  if(!r.ok){toast(r.e);return r}toast((r.rep?'پرونده مشتری به‌روزرسانی شد':'تحلیل در پرونده مشتری ثبت شد')+' ✓'+(r.saved?'':' (ذخیره دائمی ناموفق)'));return r}
+  if(!r.ok){toast(r.e);return r}toast((r.rep?'پرونده مشتری به‌روزرسانی شد':'تحلیل در پرونده مشتری ثبت شد')+''+(r.saved?'':' (ذخیره دائمی ناموفق)'));return r}
 
 /* ---------- ۱۱) فرم مشاوره و گزارش ---------- */
 function cmFormHint(){const e=document.getElementById('cnidHint'),i=document.getElementById('cnid');if(!e||!i)return;const d=cmDig(i.value);if(!d){e.innerHTML='';return}const n=cmNidCheck(d);
   if(!n.ok){e.innerHTML=d.length>=10?`<div class="cm-hint bad">${n.e}</div>`:'';return}const C=cmCust(n.id);
-  e.innerHTML=C?`<div class="cm-hint ok">✓ پرونده «${cmEsc(C.name)}» در حافظه تحلیل مشتری <button onclick="openTool('cm');cmOpen('${n.id}')">مشاهده</button>${!($('#cust').value||'').trim()?`<button onclick="document.getElementById('cust').value=${cmEsc(JSON.stringify(C.name))}">درج نام</button>`:''}</div>`:`<div class="cm-hint ok">✓ ${cmKindL(n.kind)} معتبر است.</div>`}
+  e.innerHTML=C?`<div class="cm-hint ok">پرونده «${cmEsc(C.name)}» در حافظه تحلیل مشتری <button onclick="openTool('cm');cmOpen('${n.id}')">مشاهده</button>${!($('#cust').value||'').trim()?`<button onclick="document.getElementById('cust').value=${cmEsc(JSON.stringify(C.name))}">درج نام</button>`:''}</div>`:`<div class="cm-hint ok">${cmKindL(n.kind)} معتبر است.</div>`}
 function cmReportCard(p){const n=cmNidCheck(p&&p.nid);if(!n.ok)return '';const C=cmCust(n.id);if(!C)return '';const E=cmEngine(C);cmCss();
   return `<div class="cm-strip np" id="cmRepCard"><div class="h">${ICON('users',15)} سابقه مشتری در حافظه تحلیل</div><small>${cmEsc(C.name)}، ${fa(C.nid)}؛ ${fa(C.S.length)} تحلیل${E.ys.length?' ('+E.ys.map(fa).join('، ')+')':''}${E.lastA?'، آخرین رتبه '+E.lastA.grade+' (امتیاز '+fa(E.lastA.score)+')':''}${C.D.length?'؛ آخرین تصمیم: '+((CM_DT.find(x=>x[0]===E.I.D[0].type)||CM_DT[6])[1])+(E.I.D[0].prod?' — '+cmEsc(E.I.D[0].prod):''):''}</small>
-   ${E.S?`<small>مسیر پیشنهادی حافظه: <span class="cm-pos" style="background:${E.S.P[2]}">${E.S.P[1]}</span></small>`:''}${E.red.slice(0,2).map(w=>`<small>🔴 ${w.t}</small>`).join('')}<div class="sm-btns" style="margin-top:5px"><button class="btn ghost sm" onclick="openTool('cm');cmOpen('${C.nid}')">${ICON('users',14)} مشاهده پرونده</button></div></div>`}
+   ${E.S?`<small>مسیر پیشنهادی حافظه: <span class="cm-pos" style="background:${E.S.P[2]}">${E.S.P[1]}</span></small>`:''}${E.red.slice(0,2).map(w=>`<small>[مغایر] ${w.t}</small>`).join('')}<div class="sm-btns" style="margin-top:5px"><button class="btn ghost sm" onclick="openTool('cm');cmOpen('${C.nid}')">${ICON('users',14)} مشاهده پرونده</button></div></div>`}
 
 /* ---------- ۱۲) ثبت در ابزارها و اتصال‌ها ---------- */
 (function(){try{
@@ -9648,7 +9648,7 @@ function cmReportCard(p){const n=cmNidCheck(p&&p.nid);if(!n.ok)return '';const C
   if(typeof fsxToConsult==='function'&&!fsxToConsult._cm){const o=fsxToConsult;fsxToConsult=function(){const nid=FSX.E&&FSX.E.meta.nid;const r=o.apply(this,arguments);try{const i=document.getElementById('cnid');if(i&&nid){i.value=fa(nid);cmFormHint()}}catch(e){}return r};Object.assign(fsxToConsult,o);fsxToConsult._cm=1}
   /* تحلیل جامع صورت مالی (fin.js) */
   if(typeof fnSave==='function'&&!fnSave._cm){const o=fnSave;fnSave=function(){const F=SM_FIN;const had=F&&F.cust;const r=o.apply(this,arguments);try{if(had&&F.nid){const n=cmNidCheck(F.nid);if(!n.ok){toast(n.e);return r}if(!+toEn(String(F.fy||''))){toast('برای ثبت در حافظه مشتری، سال مالی را وارد کنید');return r}
-      const R=cmRunF(F);const res=cmAdd(n.id,F.cust,F.sector,cmSnap(F,R,'manual'));toast(res.ok?((res.rep?'پرونده مشتری به‌روزرسانی شد':'تحلیل در پرونده مشتری ثبت شد')+' ✓'):res.e)}}catch(e){console.warn(e)}return r};Object.assign(fnSave,o);fnSave._cm=1}
+      const R=cmRunF(F);const res=cmAdd(n.id,F.cust,F.sector,cmSnap(F,R,'manual'));toast(res.ok?((res.rep?'پرونده مشتری به‌روزرسانی شد':'تحلیل در پرونده مشتری ثبت شد')+''):res.e)}}catch(e){console.warn(e)}return r};Object.assign(fnSave,o);fnSave._cm=1}
   /* فرم مشاوره و گزارش */
   if(typeof readForm==='function'&&!readForm._cm){const o=readForm;readForm=function(){const p=o.apply(this,arguments);try{const i=document.getElementById('cnid');if(i)p.nid=cmDig(i.value)}catch(e){}return p};Object.assign(readForm,o);readForm._cm=1}
   if(typeof writeForm==='function'&&!writeForm._cm){const o=writeForm;writeForm=function(p){const r=o.apply(this,arguments);try{const i=document.getElementById('cnid');if(i&&p&&p.nid!==undefined){i.value=p.nid?fa(p.nid):'';cmFormHint()}}catch(e){}return r};Object.assign(writeForm,o);writeForm._cm=1}
@@ -9930,7 +9930,7 @@ function kgOccText(V,id){const n=V.G.ix[id];if(!n)return '';return n.l+'\n'+(n.o
 /* ---------- ۵) نمای کامل (پوشش تمام‌صفحه) ---------- */
 function kgOpen(G,sel){if(!G)return;kgCss();kgClose(1);const key='F'+(++KG.cnt);const V=kgNewView(key,G,{});if(sel&&G.ix[sel])V.sel=sel;
   const k=`KG.V['${key}']`;const d=document.createElement('div');d.className='kg-ov';d.id='kgOv';
-  d.innerHTML=`<div class="kg-top"><span class="kg-ic">${ICON('link',18)}</span><div class="grow"><b>${kgEsc(kgCut(G.title,70))}</b><small>گراف ارتباطی پویا${G.no?' — شماره '+fa(G.no):''} — ${fa(G.st.rules)} حکم و شاخص، ${fa(G.E.filter(e=>e.k!=='in'&&e.k!=='hub').length)} ارتباط</small></div><button class="kg-x" onclick="kgClose()" aria-label="بستن">✕</button></div>
+  d.innerHTML=`<div class="kg-top"><span class="kg-ic">${ICON('link',18)}</span><div class="grow"><b>${kgEsc(kgCut(G.title,70))}</b><small>گراف ارتباطی پویا${G.no?' — شماره '+fa(G.no):''} — ${fa(G.st.rules)} حکم و شاخص، ${fa(G.E.filter(e=>e.k!=='in'&&e.k!=='hub').length)} ارتباط</small></div><button class="kg-x" onclick="kgClose()" aria-label="بستن">بستن</button></div>
    <div class="kg-bar"><div class="kg-s">${ICON('spark',14)}<input id="kgQ_${key}" placeholder="جستجو در احکام، اعداد، بندها… (مثلاً ضامن، سقف، ۳۶)" autocomplete="off" oninput="kgSearch(${k},this.value)" onkeydown="if(event.key==='Enter')kgQNext(${k},event.shiftKey?-1:1)"><em id="kgQn_${key}"></em><button onclick="kgQNext(${k},-1)" title="قبلی">‹</button><button onclick="kgQNext(${k},1)" title="بعدی">›</button></div></div>
    <div class="kg-chips" id="kgCh_${key}"></div>
    <div class="kg-main"><div class="kg-stage"><svg class="kg-svg" id="kgSv_${key}"></svg>
@@ -9986,7 +9986,7 @@ function kgCanvas(V){const [x0,y0,x1,y1]=kgBounds(V);const pad=30,head=74,foot=3
   c.textAlign='right';c.fillStyle='#6B7280';c.font='500 10.5px '+ff;c.fillText('تولید خودکار و آفلاین از متن سند در سامانه مشاور اعتباری بانک شهر؛ دسته‌بندی ماشینی است و متن بند ملاک است؛ '+faDate(todayS()),w-pad,h-12);return cv}
 function kgPng(V){let u='';try{u=kgCanvas(V).toDataURL('image/png')}catch(e){toast('ساخت تصویر ممکن نشد');return}const name='graph_'+(V.G.no?toEn(String(V.G.no)).replace(/[^\d]/g,''):'doc')+'.png';
   if(typeof NB!=='undefined'&&NB&&NB.saveBinary){NB.saveBinary(name,'image/png',u.split(',')[1]);return}
-  try{const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),600);toast('تصویر گراف ذخیره شد ✓')}catch(e){}}
+  try{const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),600);toast('تصویر گراف ذخیره شد')}catch(e){}}
 function kgPrint(V){let u='';try{u=kgCanvas(V).toDataURL('image/png')}catch(e){}const T=kgText(V.G).split('\n');
   const body=(u?`<img src="${u}" style="width:100%;height:auto;display:block;margin-bottom:10px">`:'')+`<div style="font-size:11px;line-height:1.9">${T.slice(1).map(l=>l.startsWith('■')?`<b style="display:block;margin-top:6px;color:#7F1D1D">${kgEsc(l.slice(2))}</b>`:kgEsc(l)+'<br>').join('')}</div>`;
   if(typeof cfPrintHtml==='function')cfPrintHtml('گراف ارتباطی سند',kgEsc(V.G.title)+'، '+faDate(todayS()),body);else window.print()}

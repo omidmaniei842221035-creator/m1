@@ -87,6 +87,19 @@ test('v2 Classifier fixes empirical bugs on d_zav, d_mashaghel, d_staff, d_morv'
 });
 
 // 4. Knowledge Base integrity tests
+const Encyclopedia = require(path.join(ROOT, 'lib/banking_encyclopedia.js'));
+test('BankingEncyclopedia v2 has 37 searchable entries, including detailed check-law workflows', () => {
+  assert.strictEqual(Encyclopedia.version, '2.0.0');
+  assert.strictEqual(Encyclopedia.entries.length, 37);
+  assert.ok(Encyclopedia.entries.filter(e => /چک/.test(e.title)).length >= 18);
+  for (const q of ['صیاد','انتقال چک','گواهی عدم پرداخت','رفع سوءاثر','چک تضمین‌شده','چک الکترونیکی','خرید دین','AML']) {
+    assert.ok(Encyclopedia.search(q).length > 0, `Encyclopedia query missing: ${q}`);
+  }
+  for (const e of Encyclopedia.entries) {
+    for (const k of ['definition','regulations','steps','risks','state','sources']) assert.ok(e[k], `missing ${k}: ${e.title}`);
+  }
+});
+
 test('BankingKB has 12 source categories, 48 sources, zero dangling refs, exact read-level counts', () => {
   assert.strictEqual(KB.SOURCE_CATEGORIES.length, 12);
   assert.strictEqual(KB.SOURCES.length, 48);
@@ -170,9 +183,9 @@ test('BankingKB.importUpdatePack updates sources & logs without mutating baselin
   KB.UPDATE_LOG.shift();
 });
 
-test('sw.js bumps cache to v18 and precaches all 15 new lib modules', () => {
+test('sw.js bumps cache to v19 and precaches all 15 lib modules including expanded encyclopedia', () => {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('shahr-pc-unified-v18'));
+  assert.ok(sw.includes('shahr-pc-unified-v19'));
   for (const f of ['fa_norm.js','banking_taxonomy_v2.js','banking_knowledge_base.js','banking_engine_ui.js','pro_banking_calc.js','pro_banking_ui.js','avg_coef_advisor.js','suite_hub.js','scenario_ai.js','scenario_builder.js','circular_architect.js','circular_ai.js','circular_cof_econ.js','bank_credit_intelligence.js','circular_scenario_bridge.js']) {
     assert.ok(sw.includes('./lib/' + f), 'sw.js missing ' + f);
     assert.ok(html.includes('src="lib/' + f + '"'), 'index.html missing ' + f);

@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#8C0D19">
+<meta name="application-version" content="5.0.0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -630,7 +631,7 @@ body.pc .nav>[data-go=home]{order:1}body.pc .nav>[data-go=catalog]{order:2}body.
         <div id="pf_coefBox" style="display:none"><div class="fl">ضریب ثابت <small>(سقف ۴ برای بالای ۱۰ میلیارد ریال)</small></div><input class="inp" id="pf_coef" inputmode="decimal" placeholder="۴"></div>
         <button class="btn pri block" style="margin-top:14px" onclick="saveProfile(false)">ثبت تغییرات</button>
       </div></div>
-      <div class="card"><div class="ch"><span class="bar"></span>درباره سامانه</div><p class="pp" style="font-size:12px;color:var(--ink2)">سامانه مشاور اعتباری نسخه ۴٫۰ (نهایی) — ابزار پشتیبان تصمیم برای بازاریابی تسهیلات و تعهدات، مبتنی بر «ضوابط و مقررات اعتباری و حدود اختیارات ارکان اعتباری ۱۴۰۵» و ۷ بخشنامه مرتبط. اطلاعات فقط روی همین دستگاه ذخیره می‌شود و برای کار به اینترنت نیاز ندارد.</p><button class="btn ghost block" style="margin-top:10px;color:var(--bad)" onclick="resetAll()">پاک‌سازی اطلاعات سامانه</button></div>
+      <div class="card"><div class="ch"><span class="bar"></span>درباره سامانه</div><p class="pp" style="font-size:12px;color:var(--ink2)">سامانه مشاور اعتباری نسخه ۵٫۰ (نهایی) — ابزار پشتیبان تصمیم برای بازاریابی تسهیلات و تعهدات، مبتنی بر «ضوابط و مقررات اعتباری و حدود اختیارات ارکان اعتباری ۱۴۰۵» و ۷ بخشنامه مرتبط. اطلاعات فقط روی همین دستگاه ذخیره می‌شود و برای کار به اینترنت نیاز ندارد.</p><button class="btn ghost block" style="margin-top:10px;color:var(--bad)" onclick="resetAll()">پاک‌سازی اطلاعات سامانه</button></div>
     </section>
   </main>
 
@@ -661,7 +662,7 @@ body.pc .nav>[data-go=home]{order:1}body.pc .nav>[data-go=catalog]{order:2}body.
     </div></div><div class="fine center">اطلاعات فقط روی همین دستگاه نگهداری می‌شود.</div></div>
   </div>
 
-  <div class="splash" id="splash"><span class="emb" data-emb="92"></span><b>سامانه مشاور اعتباری</b><small>پشتیبان تصمیم بازاریابی تسهیلات و تعهدات</small><div class="sl"><i></i></div><div class="ver">بانک شهر، مبتنی بر ضوابط و مقررات اعتباری ۱۴۰۵<br>نسخه ۴٫۰ (نهایی)</div></div>
+  <div class="splash" id="splash"><span class="emb" data-emb="92"></span><b>سامانه مشاور اعتباری</b><small>پشتیبان تصمیم بازاریابی تسهیلات و تعهدات</small><div class="sl"><i></i></div><div class="ver">بانک شهر، مبتنی بر ضوابط و مقررات اعتباری ۱۴۰۵<br>نسخه ۵٫۰ (نهایی)</div></div>
   <div class="toast" id="toast"></div>
 </div>
 <script>
@@ -10393,9 +10394,8 @@ init();
     mk('regs',  'shield','مدیریت مقررات',()=>{HIST.length=0;openRegAdmin()}),
     mk('profile','user','پروفایل کارشناس',go('profile')));
   const foot=document.createElement('div');foot.className='sb-foot';
-  foot.innerHTML='<b>میان‌برها</b><br><span class="k"><kbd>Ctrl</kbd>+<kbd>Enter</kbd></span> تحلیل شرح درخواست<br><span class="k"><kbd>Alt</kbd>+<kbd>N</kbd></span> مشاوره جدید، <span class="k"><kbd>Esc</kbd></span> بازگشت<br><span class="k"><kbd>Ctrl</kbd>+<kbd>P</kbd></span> چاپ / PDF گزارش<br><span id="sbVer"></span>';
+  foot.innerHTML='<b>میان‌برها</b><br><span class="k"><kbd>Ctrl</kbd>+<kbd>Enter</kbd></span> تحلیل شرح درخواست<br><span class="k"><kbd>Alt</kbd>+<kbd>N</kbd></span> مشاوره جدید، <span class="k"><kbd>Esc</kbd></span> بازگشت<br><span class="k"><kbd>Ctrl</kbd>+<kbd>P</kbd></span> چاپ / PDF گزارش<br><span id="sbVer">نسخه ۵٫۰</span>';
   nav.append(foot);
-  try{const v=(document.querySelector('.splash .ver')||{}).textContent||'';const m=v.match(/نسخه\s*[۰-۹0-9٫.]+/);document.getElementById('sbVer').textContent=m?m[0]:''}catch(e){}
   if(typeof hydrateIcons==='function')hydrateIcons(nav);
   nav.querySelectorAll('[data-emb]').forEach(e=>{if(typeof EMBLEM==='function')e.innerHTML=EMBLEM(+e.dataset.emb)});
   if(typeof CUR!=='undefined')nav.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.go===CUR));
@@ -10432,5 +10432,11 @@ init();
 <script src="lib/bank_credit_intelligence.js"></script>
 <script src="lib/circular_scenario_bridge.js"></script>
 <script src="lib/advanced_agentic_rag.js"></script>
+<script src="lib/rag_relationships.js"></script>
+<script src="lib/rag_reasoning.js"></script>
+<script src="lib/rag_inference.js"></script>
+<script src="lib/rag_quality.js"></script>
+<script src="lib/rag_orchestrator.js"></script>
+<script src="lib/rag_advanced.js"></script>
 </body>
 </html>

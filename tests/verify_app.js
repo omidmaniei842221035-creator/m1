@@ -88,6 +88,33 @@ test('v2 Classifier fixes empirical bugs on d_zav, d_mashaghel, d_staff, d_morv'
 
 // 4. Knowledge Base integrity tests
 const Encyclopedia = require(path.join(ROOT, 'lib/banking_encyclopedia.js'));
+const AARAG = require(path.join(ROOT, 'lib/advanced_agentic_rag.js'));
+test('Advanced Agentic Hybrid RAG v1.0.0 combines expansion, hybrid retrieval, reranking, citations, multi-hop & structured directive analysis', () => {
+  assert.strictEqual(AARAG.version, '1.0.0');
+  const prior = { id:'old', title:'دستورالعمل قبلی', no:'۱۲۳۴۵۶', date:'۱۴۰۴/۰۱/۰۱', status:'active', text:'ماده ۲. سقف تسهیلات سرمایه در گردش حداکثر ۱۰۰ میلیارد ریال است. درخواست باید همراه وثیقه ملکی باشد.' };
+  const fresh = { id:'fresh', title:'بخشنامه جدید اعتباری', no:'۷۷۷۰۰۱', date:'۱۴۰۵/۰۱/۲۰', status:'active', text:'فصل اول کلیات\nماده ۱. این بخشنامه از تاریخ ۱۴۰۵/۰۲/۰۱ لازم الاجرا است.\nماده ۲. کلیه شعب موظفند درخواست تسهیلات را بررسی کنند.\nتبصره ۱. مشتریان واجد شرایط از تخفیف کارمزد برخوردار می‌شوند.\nماده ۳. اعطای تسهیلات بیش از ۱۵۰ میلیارد ریال ممنوع است.\nماده ۴. بخشنامه شماره ۱۲۳۴۵۶ در موارد مغایر جایگزین می‌شود.' };
+  const docs=[fresh,prior], chunks=AARAG.chunkDocuments(docs,{maxChars:180,overlap:30});
+  assert.ok(chunks.length >= 3);
+  assert.ok(AARAG.expandQuery('حداکثر مبلغ تسهیلات').expanded.some(x=>x.term==='credit'));
+  const hits=AARAG.retrieve('سقف تسهیلات',chunks,{limit:5});
+  assert.ok(hits.length && hits[0].chunk.text.includes('تسهیلات'));
+  assert.ok(hits[0].signals.lexical >= 0 && hits[0].rerankScore >= hits[0].score);
+  const ans=AARAG.answer('بخشنامه جایگزین شده کدام است؟',chunks,docs,{hops:2,limit:5});
+  assert.ok(ans.evidence.some(x=>x.citation.documentId==='fresh'));
+  assert.ok(ans.evidence.every(x=>x.citation.title && x.citation.quote && (x.citation.page || x.citation.lineStart)));
+  const analysis=AARAG.analyzeDocument(fresh,[prior],{maxChars:180,overlap:30});
+  assert.ok(analysis.counts.obligations >= 1);
+  assert.ok(analysis.counts.prohibitions >= 1);
+  assert.ok(analysis.counts.incentives >= 1);
+  assert.ok(analysis.effectiveDates.some(x=>x.date==='1405/02/01'));
+  assert.ok(analysis.references.some(x=>x.to==='old' && x.relation==='supersedes'));
+  assert.ok(analysis.changes.some(x=>x.priorCitation));
+  assert.ok(analysis.disclaimer.includes('تأیید'));
+  const abstain=AARAG.answer('پرسش بی‌ارتباط ناشناخته',[],[],{});
+  assert.strictEqual(abstain.abstained,true);
+  const panel=AARAG.uiReview({full:fresh.text,meta:{title:fresh.title,no:fresh.no,date:fresh.date}});
+  assert.ok(panel.includes('Advanced Agentic Hybrid RAG') && panel.includes('پرسش از متن سند'));
+});
 test('BankingEncyclopedia v2 has 37 searchable entries, including detailed check-law workflows', () => {
   assert.strictEqual(Encyclopedia.version, '2.0.0');
   assert.strictEqual(Encyclopedia.entries.length, 37);
@@ -183,9 +210,11 @@ test('BankingKB.importUpdatePack updates sources & logs without mutating baselin
   KB.UPDATE_LOG.shift();
 });
 
-test('sw.js bumps cache to v19 and precaches all 15 lib modules including expanded encyclopedia', () => {
+test('sw.js bumps cache to v20 and precaches all lib modules including expanded encyclopedia and Advanced RAG', () => {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('shahr-pc-unified-v19'));
+  assert.ok(sw.includes('shahr-pc-unified-v20'));
+  assert.ok(sw.includes('./lib/advanced_agentic_rag.js'));
+  assert.ok(html.includes('src="lib/advanced_agentic_rag.js"'));
   for (const f of ['fa_norm.js','banking_taxonomy_v2.js','banking_knowledge_base.js','banking_engine_ui.js','pro_banking_calc.js','pro_banking_ui.js','avg_coef_advisor.js','suite_hub.js','scenario_ai.js','scenario_builder.js','circular_architect.js','circular_ai.js','circular_cof_econ.js','bank_credit_intelligence.js','circular_scenario_bridge.js']) {
     assert.ok(sw.includes('./lib/' + f), 'sw.js missing ' + f);
     assert.ok(html.includes('src="lib/' + f + '"'), 'index.html missing ' + f);
@@ -827,7 +856,7 @@ function httpHead(p){
     '/lib/unified_shell.js', '/lib/fa_norm.js', '/lib/banking_taxonomy_v2.js',
     '/lib/banking_knowledge_base.js', '/lib/banking_engine_ui.js',
     '/lib/pro_banking_calc.js', '/lib/pro_banking_ui.js', '/lib/avg_coef_advisor.js',
-    '/lib/suite_hub.js', '/lib/scenario_ai.js', '/lib/scenario_builder.js', '/lib/circular_architect.js', '/lib/circular_ai.js', '/lib/circular_cof_econ.js', '/lib/bank_credit_intelligence.js', '/lib/circular_scenario_bridge.js'
+    '/lib/suite_hub.js', '/lib/scenario_ai.js', '/lib/scenario_builder.js', '/lib/circular_architect.js', '/lib/circular_ai.js', '/lib/circular_cof_econ.js', '/lib/bank_credit_intelligence.js', '/lib/circular_scenario_bridge.js', '/lib/advanced_agentic_rag.js'
   ];
   let ok = 0;
   for (const f of files) {

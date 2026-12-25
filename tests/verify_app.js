@@ -354,9 +354,9 @@ test('BankingKB.importUpdatePack updates sources & logs without mutating baselin
   KB.UPDATE_LOG.shift();
 });
 
-test('sw.js bumps cache to v26 and precaches modular Advanced RAG engines and DENO', () => {
+test('sw.js bumps cache to v27 and precaches modular Advanced RAG engines and DENO', () => {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('shahr-pc-unified-v26'));
+  assert.ok(sw.includes('shahr-pc-unified-v27'));
   assert.ok(html.indexOf('src="lib/rag_extension_registry.js"')<html.indexOf('src="lib/rag_orchestrator.js"'),'registry must load before orchestrator initialization');
   for (const f of ['advanced_agentic_rag.js','rag_relationships.js','rag_reasoning.js','rag_inference.js','rag_quality.js','rag_orchestrator.js','rag_advanced.js','rag_cognitive.js','rag_computational.js','rag_memory.js','rag_causal.js','rag_trust.js','rag_extension_registry.js','deno_intelligence.js','deno_ui.js']) {
     assert.ok(sw.includes('./lib/' + f), 'sw.js missing ' + f);
@@ -945,6 +945,17 @@ test('BankCreditIntel v1.0.0 verifies real-rate XIRR, 8 repay methods, 12 ratios
   assert.ok(rep.includes('۱۵)') && rep.includes('۱)') && rep.includes('DSCR') && rep.includes('عقود اسلامی'));
 });
 
+test('DENO UI is a minimal scientist-chat with a custom mascot, one mic/send pair and no tool bars', () => {
+  const ui=fs.readFileSync(path.join(ROOT,'lib/deno_ui.js'),'utf8');
+  assert.ok(ui.includes('function mascot()') && ui.includes('aria-label="شخصیت دانشمند کوچولوی DENO"'));
+  assert.ok(ui.includes('Universal Banking &amp; Credit Intelligence Scientist')===false);
+  assert.ok(ui.includes('id="denoMic"') && ui.includes('id="denoSend"'));
+  assert.ok(ui.includes('webkitSpeechRecognition') && ui.includes('SpeechSynthesisUtterance'));
+  assert.ok(!ui.includes('id="denoTools"') && !ui.includes('class="toolbar"') && !ui.includes('id="denoFile"'));
+  assert.ok(ui.includes('متن تشخیص‌یافته را پیش از ارسال بازبینی کنید'));
+  assert.ok(html.includes('src="lib/deno_ui.js"'));
+});
+
 test('DENO v1.0.0 exposes explicit capability registry, refuses implicit borrower defaults, computes with user data and cites supplied evidence', async () => {
   const BCI = require(path.join(ROOT, 'lib/bank_credit_intelligence.js'));
   const DENO = require(path.join(ROOT, 'lib/deno_intelligence.js'));
@@ -953,9 +964,26 @@ test('DENO v1.0.0 exposes explicit capability registry, refuses implicit borrowe
   const missing = await DENO.run('credit_capacity', {});
   assert.strictEqual(missing.ok, false);
   assert.match(missing.error, /داده مالی را صریحاً/);
+  const quickDscr=await DENO.run('debt_service_coverage',{values:{cfads:12,existingAnnualDebtService:0,requestedLoan:8,annualRatePct:0,termMonths:12}});
+  assert.strictEqual(quickDscr.ok,true);
+  assert.ok(Math.abs(quickDscr.result.dscr-1.5)<0.02);
   const computed = await DENO.run('credit_capacity', { borrower: { ...BCI.DEFAULT_BORROWER, cfads: 12, existingAnnualDebtService: 0, requestedLoan: 8, annualRatePct: 0, termMonths: 12 } });
   assert.strictEqual(computed.ok, true);
   assert.ok(Math.abs(computed.result.ratios.dscr - 1.5) < 0.02);
+  const partialCredit=await DENO.run('credit_capacity',{borrower:{cfads:12,requestedLoan:8}});
+  assert.strictEqual(partialCredit.ok,false);
+  assert.match(partialCredit.error,/مقادیر نمونه/);
+  const stressMissing=await DENO.run('borrower_stress',{borrower:BCI.DEFAULT_BORROWER,options:{trials:50,seed:19}});
+  assert.strictEqual(stressMissing.ok,false);
+  const stress1=await DENO.run('borrower_stress',{borrower:BCI.DEFAULT_BORROWER,options:{trials:200,seed:19}});
+  const stress2=await DENO.run('borrower_stress',{borrower:BCI.DEFAULT_BORROWER,options:{trials:200,seed:19}});
+  assert.strictEqual(stress1.ok,true);
+  assert.strictEqual(stress1.result.probBelow1,stress2.result.probBelow1);
+  const CoFEcon=require(path.join(ROOT,'lib/circular_cof_econ.js'));
+  const cof=await DENO.run('funding_cost',{buckets:[{name:'منبع آزمایشی',sharePct:100,ratePct:20}]});
+  assert.strictEqual(cof.ok,true);
+  assert.strictEqual(cof.engine,'CircularCoFEcon.calcBankCostOfFunds');
+  assert.ok(Number.isFinite(cof.result.blendedCoF));
   const loanMissing=await DENO.run('loan_schedule',{method:'equal_inst'});
   assert.strictEqual(loanMissing.ok,false);
   const loan=await DENO.run('loan_schedule',{method:'equal_inst',options:{principal:1000,annualRatePct:20,months:12}});
@@ -975,6 +1003,18 @@ test('DENO v1.0.0 exposes explicit capability registry, refuses implicit borrowe
   assert.strictEqual(forensic.engine, 'ProBankingCalc.calcCorporateForensics');
   const noDocs = await DENO.run('regulatory_search', { query: 'مهلت چیست؟' });
   assert.strictEqual(noDocs.kind, 'insufficient_evidence');
+  const genericNoModel=await DENO.run('assistant_reply',{query:'برای نوشتن نامه رسمی چه نکته‌هایی مهم است؟'});
+  assert.strictEqual(genericNoModel.kind,'general_limited');
+  const prevOC=globalThis.OC;let modelCalled=0;
+  try{
+    globalThis.OC={loaded:true,engine:{createChatCompletion:async messages=>{modelCalled++;assert.ok(messages.some(m=>m.role==='system'));return 'پاسخ نمونه با مدل محلی'}}};
+    const genericModel=await DENO.run('assistant_reply',{query:'برای نوشتن نامه رسمی چه نکته‌هایی مهم است؟'});
+    assert.strictEqual(genericModel.kind,'generated_answer');
+    assert.match(genericModel.answer,/پاسخ نمونه/);
+    const bankNoEvidence=await DENO.run('assistant_reply',{query:'شرایط وام بانکی چیست؟'});
+    assert.strictEqual(bankNoEvidence.kind,'insufficient_evidence');
+    assert.strictEqual(modelCalled,1);
+  }finally{globalThis.OC=prevOC}
   const prevD2=globalThis.DOCS2,prevDocText=globalThis.docText,prevDocIn=globalThis.docIn;
   try{
     globalThis.DOCS2=[{id:'allowed-fixture',title:'سند در دامنه',no:'A-1',date:'1405/01/01'},{id:'blocked-fixture',title:'سند خارج دامنه',no:'B-1',date:'1405/01/01'}];

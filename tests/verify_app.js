@@ -354,9 +354,9 @@ test('BankingKB.importUpdatePack updates sources & logs without mutating baselin
   KB.UPDATE_LOG.shift();
 });
 
-test('sw.js bumps cache to v28 and precaches modular Advanced RAG engines and DENO', () => {
+test('sw.js bumps cache to v29 and precaches modular Advanced RAG engines and DENO', () => {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('shahr-pc-unified-v28'));
+  assert.ok(sw.includes('shahr-pc-unified-v29'));
   assert.ok(html.indexOf('src="lib/rag_extension_registry.js"')<html.indexOf('src="lib/rag_orchestrator.js"'),'registry must load before orchestrator initialization');
   for (const f of ['advanced_agentic_rag.js','rag_relationships.js','rag_reasoning.js','rag_inference.js','rag_quality.js','rag_orchestrator.js','rag_advanced.js','rag_cognitive.js','rag_computational.js','rag_memory.js','rag_causal.js','rag_trust.js','rag_extension_registry.js','deno_intelligence.js','deno_ui.js']) {
     assert.ok(sw.includes('./lib/' + f), 'sw.js missing ' + f);
@@ -947,9 +947,12 @@ test('BankCreditIntel v1.0.0 verifies real-rate XIRR, 8 repay methods, 12 ratios
 
 test('DENO UI is a minimal scientist-chat with a custom mascot, one mic/send pair and no tool bars', () => {
   const ui=fs.readFileSync(path.join(ROOT,'lib/deno_ui.js'),'utf8');
-  assert.ok(ui.includes('function mascot()') && ui.includes('aria-label="شخصیت دانشمند کوچولوی DENO"'));
+  assert.ok(ui.includes('function mascot()') && ui.includes('aria-label="شخصیت حرفه‌ای DENO"'));
   assert.ok(ui.includes('Universal Banking &amp; Credit Intelligence Scientist')===false);
   assert.ok(ui.includes('id="denoMic"') && ui.includes('id="denoSend"'));
+  assert.ok(ui.includes("return ['assistant_reply',{query:q,history:session.slice(-5)}]"), 'free-form chat must pass the actual user question to DENO');
+  assert.ok(ui.includes("const KEY='deno.chat.v3'"), 'new conversation namespace avoids restoring stale chat UI state');
+  assert.ok(!ui.includes('گفت‌وگو با دانشمند کوچولوی DENO'), 'use professional product label');
   assert.ok(ui.includes('webkitSpeechRecognition') && ui.includes('SpeechSynthesisUtterance'));
   assert.ok(!ui.includes('id="denoTools"') && !ui.includes('class="toolbar"') && !ui.includes('id="denoFile"'));
   assert.ok(ui.includes('متن تشخیص‌یافته را پیش از ارسال بازبینی کنید'));

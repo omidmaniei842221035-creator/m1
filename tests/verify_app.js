@@ -354,9 +354,9 @@ test('BankingKB.importUpdatePack updates sources & logs without mutating baselin
   KB.UPDATE_LOG.shift();
 });
 
-test('sw.js bumps cache to v32 and precaches modular Advanced RAG engines and DENO', () => {
+test('sw.js bumps cache to v33 and precaches modular Advanced RAG engines and DENO', () => {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('shahr-pc-unified-v32'));
+  assert.ok(sw.includes('shahr-pc-unified-v33'));
   assert.ok(html.indexOf('src="lib/rag_extension_registry.js"')<html.indexOf('src="lib/rag_orchestrator.js"'),'registry must load before orchestrator initialization');
   for (const f of ['advanced_agentic_rag.js','rag_relationships.js','rag_reasoning.js','rag_inference.js','rag_quality.js','rag_orchestrator.js','rag_advanced.js','rag_cognitive.js','rag_computational.js','rag_memory.js','rag_causal.js','rag_trust.js','rag_extension_registry.js','deno_intelligence.js','deno_ui.js']) {
     assert.ok(sw.includes('./lib/' + f), 'sw.js missing ' + f);
@@ -945,7 +945,7 @@ test('BankCreditIntel v1.0.0 verifies real-rate XIRR, 8 repay methods, 12 ratios
   assert.ok(rep.includes('۱۵)') && rep.includes('۱)') && rep.includes('DSCR') && rep.includes('عقود اسلامی'));
 });
 
-test('DENO UI is a minimal scientist-chat with a custom mascot, one mic/send pair and no tool bars', () => {
+test('DENO UI provides scientist-chat plus a dedicated evidence-rerun What-If control', () => {
   const ui=fs.readFileSync(path.join(ROOT,'lib/deno_ui.js'),'utf8');
   assert.ok(ui.includes('function mascot()') && ui.includes('aria-label="ربات هوشمند اعتباری DENO"'));
   assert.ok(ui.includes('class="denoBot"') && ui.includes('viewBox="0 0 80 80"'), 'DENO uses a custom inline robot illustration');
@@ -957,14 +957,15 @@ test('DENO UI is a minimal scientist-chat with a custom mascot, one mic/send pai
   assert.ok(!ui.includes('گفت‌وگو با دانشمند کوچولوی DENO'), 'use professional product label');
   assert.ok(ui.includes('webkitSpeechRecognition') && ui.includes('SpeechSynthesisUtterance'));
   assert.ok(!ui.includes('id="denoTools"') && !ui.includes('class="toolbar"') && !ui.includes('id="denoFile"'));
+  assert.ok(ui.includes('id="denoLab"') && ui.includes('regulatory_what_if'), 'What-If button calls the real DENO evidence rerun capability');
   assert.ok(ui.includes('متن تشخیص‌یافته را پیش از ارسال بازبینی کنید'));
   assert.ok(html.includes('src="lib/deno_ui.js"'));
 });
 
-test('DENO v1.1.0 exposes explicit capability registry, refuses implicit borrower defaults, computes with user data and cites supplied evidence', async () => {
+test('DENO v1.2.0 exposes explicit capability registry, refuses implicit borrower defaults, computes with user data and cites supplied evidence', async () => {
   const BCI = require(path.join(ROOT, 'lib/bank_credit_intelligence.js'));
   const DENO = require(path.join(ROOT, 'lib/deno_intelligence.js'));
-  assert.strictEqual(DENO.version, '1.1.0');
+  assert.strictEqual(DENO.version, '1.2.0');
   assert.ok(DENO.registry().some(x => x.id === 'regulatory_search' && x.access.includes('محلی مجاز')));
   const missing = await DENO.run('credit_capacity', {});
   assert.strictEqual(missing.ok, false);
@@ -1051,6 +1052,33 @@ test('DENO v1.1.0 exposes explicit capability registry, refuses implicit borrowe
   assert.ok(['evidence_analysis','insufficient_evidence'].includes(withDoc.kind));
   assert.ok(withDoc.result && Array.isArray(withDoc.result.retrieval.evidence));
   if(withDoc.result.retrieval.evidence.length) assert.strictEqual(withDoc.result.retrieval.evidence[0].citation.page, 2);
+});
+
+test('DENO Intelligence Suite exposes structured document profiling and evidence-rerun What-If Lab', async () => {
+  const DENO=require(path.join(ROOT,'lib/deno_intelligence.js'));
+  assert.strictEqual(DENO.version,'1.2.0');
+  for(const id of ['document_profile','regulatory_what_if'])assert.ok(DENO.get(id),id+' must be registered');
+  const docs=[{id:'lab-fixture',title:'سند آزمایشگاه',pages:[{page:1,text:'ماده ۱. در صورت تکمیل مدارک، درخواست بررسی می‌شود.\nجدول ۱ | سقف | ۱۰۰ ریال'}]}];
+  const profile=await DENO.run('document_profile',{documents:docs});
+  assert.strictEqual(profile.kind,'document_profile');assert.strictEqual(profile.profiles[0].pages,1);assert.ok(profile.profiles[0].characters>20);assert.ok(profile.limitations.includes('OCR'));
+  const lab=await DENO.run('regulatory_what_if',{query:'اثر وضعیت مدارک چیست؟',scenarios:['اگر مدارک تکمیل باشد','اگر مدارک ناقص باشد'],documents:docs});
+  assert.strictEqual(lab.kind,'what_if');assert.strictEqual(lab.scenarios.length,2);assert.ok(lab.scenarios.every(x=>x.assumption&&x.status&&x.quality.confidenceCalibrated===false));assert.ok(lab.scenarios.every(x=>x.status==='insufficient_evidence'||x.evidence.every(e=>e.citation&&e.citation.page===1)));
+  const ui=fs.readFileSync(path.join(ROOT,'lib/deno_ui.js'),'utf8');assert.ok(ui.includes('آزمایشگاه Regulatory What-If')&&ui.includes('آزمایش سناریو'));
+});
+
+test('DENO synthesizes multi-page conditional evidence and distinguishes explicit negative exception statements', () => {
+  const DENO=require(path.join(ROOT,'lib/deno_intelligence.js'));
+  const docs=[{id:'p1',title:'سند آزمایشی',pages:[{page:1,text:'در صورت نقص مدارک، بررسی درخواست متوقف می‌شود.'},{page:2,text:'در صورت عدم امکان تکمیل مدارک، پرونده از مسیر ارجاع به واحد ناظر پیگیری می‌شود. در این بند هیچ استثنایی پیش‌بینی نشده است.'}]}];
+  const ev=docs[0].pages.map(p=>({text:p.text,citation:{documentId:'p1',title:docs[0].title,page:p.page}}));
+  const a=DENO.reasonOverEvidence('در صورت نقص مدارک چه باید کرد و آیا استثنا یا مسیر جایگزین وجود دارد؟',{retrieval:{evidence:ev,reflection:{coverage:1}}},docs,null);
+  assert.ok(a.rules.some(x=>x.conditional&&x.citation.page===1));
+  assert.ok(a.rules.some(x=>x.conditional&&x.citation.page===2));
+  assert.ok(a.summary.includes('بررسی درخواست متوقف می‌شود')&&a.summary.includes('مسیر ارجاع'));
+  assert.ok(a.scenarios.some(x=>x.label==='شرط مندرج احراز شود'&&x.citation.page===2&&x.outcome.includes('مسیر ارجاع')));
+  assert.ok(a.interpretations.some(x=>x.includes('صریحاً نبود/عدم پیش‌بینی استثنا')));
+  assert.ok(!a.interpretations.some(x=>x.includes('نشانگر استثنای مثبت')));
+  const positive=DENO.reasonOverEvidence('استثنا چیست؟',{retrieval:{evidence:[{text:'به استثنای پرونده‌های اضطراری، بررسی مدارک الزامی است.',citation:{documentId:'p1',page:3}}]}},docs,null);
+  assert.ok(positive.interpretations.some(x=>x.includes('استثنای مثبت')));
 });
 
 test('DENO analysis suite: ten regulatory question intents on real Persian PDF-extracted evidence', async () => {

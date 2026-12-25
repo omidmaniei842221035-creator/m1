@@ -10,10 +10,15 @@ const Tax = require(path.join(ROOT, 'lib/banking_taxonomy_v2.js'));
 const KB = require(path.join(ROOT, 'lib/banking_knowledge_base.js'));
 
 let passed = 0;
+const pendingTests = [];
 function test(name, fn){
-  fn();
-  passed++;
-  console.log('PASS:', name);
+  const result = fn();
+  if(result && typeof result.then === 'function'){
+    pendingTests.push(result.then(() => { passed++; console.log('PASS:', name); }));
+  }else{
+    passed++;
+    console.log('PASS:', name);
+  }
 }
 
 // 1. FaNorm tests
@@ -349,11 +354,11 @@ test('BankingKB.importUpdatePack updates sources & logs without mutating baselin
   KB.UPDATE_LOG.shift();
 });
 
-test('sw.js bumps cache to v25 and precaches all modular Advanced RAG engines', () => {
+test('sw.js bumps cache to v26 and precaches modular Advanced RAG engines and DENO', () => {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('shahr-pc-unified-v25'));
+  assert.ok(sw.includes('shahr-pc-unified-v26'));
   assert.ok(html.indexOf('src="lib/rag_extension_registry.js"')<html.indexOf('src="lib/rag_orchestrator.js"'),'registry must load before orchestrator initialization');
-  for (const f of ['advanced_agentic_rag.js','rag_relationships.js','rag_reasoning.js','rag_inference.js','rag_quality.js','rag_orchestrator.js','rag_advanced.js','rag_cognitive.js','rag_computational.js','rag_memory.js','rag_causal.js','rag_trust.js','rag_extension_registry.js']) {
+  for (const f of ['advanced_agentic_rag.js','rag_relationships.js','rag_reasoning.js','rag_inference.js','rag_quality.js','rag_orchestrator.js','rag_advanced.js','rag_cognitive.js','rag_computational.js','rag_memory.js','rag_causal.js','rag_trust.js','rag_extension_registry.js','deno_intelligence.js','deno_ui.js']) {
     assert.ok(sw.includes('./lib/' + f), 'sw.js missing ' + f);
     assert.ok(html.includes('src="lib/' + f + '"'), 'index.html missing ' + f);
   }
@@ -940,6 +945,53 @@ test('BankCreditIntel v1.0.0 verifies real-rate XIRR, 8 repay methods, 12 ratios
   assert.ok(rep.includes('۱۵)') && rep.includes('۱)') && rep.includes('DSCR') && rep.includes('عقود اسلامی'));
 });
 
+test('DENO v1.0.0 exposes explicit capability registry, refuses implicit borrower defaults, computes with user data and cites supplied evidence', async () => {
+  const BCI = require(path.join(ROOT, 'lib/bank_credit_intelligence.js'));
+  const DENO = require(path.join(ROOT, 'lib/deno_intelligence.js'));
+  assert.strictEqual(DENO.version, '1.0.0');
+  assert.ok(DENO.registry().some(x => x.id === 'regulatory_search' && x.access.includes('محلی مجاز')));
+  const missing = await DENO.run('credit_capacity', {});
+  assert.strictEqual(missing.ok, false);
+  assert.match(missing.error, /داده مالی را صریحاً/);
+  const computed = await DENO.run('credit_capacity', { borrower: { ...BCI.DEFAULT_BORROWER, cfads: 12, existingAnnualDebtService: 0, requestedLoan: 8, annualRatePct: 0, termMonths: 12 } });
+  assert.strictEqual(computed.ok, true);
+  assert.ok(Math.abs(computed.result.ratios.dscr - 1.5) < 0.02);
+  const loanMissing=await DENO.run('loan_schedule',{method:'equal_inst'});
+  assert.strictEqual(loanMissing.ok,false);
+  const loan=await DENO.run('loan_schedule',{method:'equal_inst',options:{principal:1000,annualRatePct:20,months:12}});
+  assert.strictEqual(loan.ok,true);
+  assert.strictEqual(loan.engine,'BankCreditIntel.buildLoanSchedule');
+  const projectMissing=await DENO.run('project_sensitivity',{project:{capex:10}});
+  assert.strictEqual(projectMissing.ok,false);
+  const project=await DENO.run('project_sensitivity',{project:{capex:30,workingCap:5,capacityUnits:1000,unitPrice:.08,varCostPerUnit:.045,fixedCostAnnual:12,lifeYears:5,discountPct:28,taxPct:25,loanAmount:20,loanRatePct:23,loanYears:3}});
+  assert.strictEqual(project.ok,true);
+  assert.strictEqual(project.engine,'BankCreditIntel.evaluateProjectFeasibility');
+  const Forensics = require(path.join(ROOT, 'lib/pro_banking_calc.js'));
+  assert.strictEqual(typeof Forensics.calcCorporateForensics, 'function');
+  const forensicMissing = await DENO.run('financial_forensics', { sales: 10 });
+  assert.strictEqual(forensicMissing.ok, false);
+  const forensic = await DENO.run('financial_forensics', { ca:48,cl:26,ta:96,re:12,ebit:14,equity:42,tl:54,sales:120,mve:42,ar:18,arPrev:15,salesPrev:100,cogs:78,cogsPrev:68,caPrev:44,ppe:25,ppePrev:22,sec:1,secPrev:1,taPrev:88,dep:4,depPrev:3,sga:12,sgaPrev:10,ltd:20,ltdPrev:18,clPrev:24,ni:8,cfo:10,inv:14,ap:12,intExp:4 });
+  assert.strictEqual(forensic.ok, true);
+  assert.strictEqual(forensic.engine, 'ProBankingCalc.calcCorporateForensics');
+  const noDocs = await DENO.run('regulatory_search', { query: 'مهلت چیست؟' });
+  assert.strictEqual(noDocs.kind, 'insufficient_evidence');
+  const prevD2=globalThis.DOCS2,prevDocText=globalThis.docText,prevDocIn=globalThis.docIn;
+  try{
+    globalThis.DOCS2=[{id:'allowed-fixture',title:'سند در دامنه',no:'A-1',date:'1405/01/01'},{id:'blocked-fixture',title:'سند خارج دامنه',no:'B-1',date:'1405/01/01'}];
+    globalThis.docText=id=>({pages:[[3,id==='allowed-fixture'?'ماده ۳. مهلت ارائه درخواست تا ۲۰ روز کاری است.':'ماده ۹. اطلاعات ممنوعهٔ آزمایشی']]});
+    globalThis.docIn=d=>d.id==='allowed-fixture';
+    const scoped=await DENO.run('regulatory_search',{query:'مهلت ارائه درخواست چند روز است؟'});
+    assert.strictEqual(scoped.ok,true);
+    assert.ok(scoped.result.retrieval.evidence.every(e=>e.citation.documentId!=='blocked-fixture'));
+    assert.ok(scoped.evidence.some(c=>c.documentId==='allowed-fixture'));
+  }finally{globalThis.DOCS2=prevD2;globalThis.docText=prevDocText;globalThis.docIn=prevDocIn}
+  const withDoc = await DENO.run('regulatory_search', { query: 'سقف تسهیلات چیست؟', documents: [{ id:'deno-fixture', title:'نمونه آزمایشی', number:'TEST-1', pages:[{ page:2, text:'ماده ۲. سقف تسهیلات سرمایه در گردش ۱۰۰ میلیارد ریال است.' }] }] });
+  assert.strictEqual(withDoc.ok, true);
+  assert.ok(['evidence_analysis','insufficient_evidence'].includes(withDoc.kind));
+  assert.ok(withDoc.result && Array.isArray(withDoc.result.retrieval.evidence));
+  if(withDoc.result.retrieval.evidence.length) assert.strictEqual(withDoc.result.retrieval.evidence[0].citation.page, 2);
+});
+
 test('CircularBridge v1.0.0 links CircularArchitect, ScenarioBuilder, REAL DOC_BASE/KBT/BankingKB, CoF & 4 SVGs', () => {
   const CE = require(path.join(ROOT, 'lib/circular_architect.js'));
   const CB = require(path.join(ROOT, 'lib/circular_scenario_bridge.js'));
@@ -996,6 +1048,7 @@ function httpHead(p){
 }
 
 (async () => {
+  await Promise.all(pendingTests);
   const files = [
     '/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/sw.js',
     '/lib/pdf.min.js', '/lib/pdf.worker.min.js', '/lib/ocr-core.js', '/lib/ocr-fas.js',
@@ -1005,7 +1058,7 @@ function httpHead(p){
     '/lib/unified_shell.js', '/lib/fa_norm.js', '/lib/banking_taxonomy_v2.js',
     '/lib/banking_knowledge_base.js', '/lib/banking_engine_ui.js',
     '/lib/pro_banking_calc.js', '/lib/pro_banking_ui.js', '/lib/avg_coef_advisor.js',
-    '/lib/suite_hub.js', '/lib/scenario_ai.js', '/lib/scenario_builder.js', '/lib/circular_architect.js', '/lib/circular_ai.js', '/lib/circular_cof_econ.js', '/lib/bank_credit_intelligence.js', '/lib/circular_scenario_bridge.js', '/lib/advanced_agentic_rag.js', '/lib/rag_relationships.js', '/lib/rag_reasoning.js', '/lib/rag_inference.js', '/lib/rag_quality.js', '/lib/rag_orchestrator.js', '/lib/rag_advanced.js', '/lib/rag_cognitive.js', '/lib/rag_computational.js', '/lib/rag_memory.js', '/lib/rag_causal.js', '/lib/rag_trust.js', '/lib/rag_extension_registry.js'
+    '/lib/suite_hub.js', '/lib/scenario_ai.js', '/lib/scenario_builder.js', '/lib/circular_architect.js', '/lib/circular_ai.js', '/lib/circular_cof_econ.js', '/lib/bank_credit_intelligence.js', '/lib/circular_scenario_bridge.js', '/lib/advanced_agentic_rag.js', '/lib/rag_relationships.js', '/lib/rag_reasoning.js', '/lib/rag_inference.js', '/lib/rag_quality.js', '/lib/rag_orchestrator.js', '/lib/rag_advanced.js', '/lib/rag_cognitive.js', '/lib/rag_computational.js', '/lib/rag_memory.js', '/lib/rag_causal.js', '/lib/rag_trust.js', '/lib/rag_extension_registry.js', '/lib/deno_intelligence.js', '/lib/deno_ui.js'
   ];
   let ok = 0;
   for (const f of files) {

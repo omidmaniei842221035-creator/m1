@@ -354,9 +354,9 @@ test('BankingKB.importUpdatePack updates sources & logs without mutating baselin
   KB.UPDATE_LOG.shift();
 });
 
-test('sw.js bumps cache to v27 and precaches modular Advanced RAG engines and DENO', () => {
+test('sw.js bumps cache to v28 and precaches modular Advanced RAG engines and DENO', () => {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('shahr-pc-unified-v27'));
+  assert.ok(sw.includes('shahr-pc-unified-v28'));
   assert.ok(html.indexOf('src="lib/rag_extension_registry.js"')<html.indexOf('src="lib/rag_orchestrator.js"'),'registry must load before orchestrator initialization');
   for (const f of ['advanced_agentic_rag.js','rag_relationships.js','rag_reasoning.js','rag_inference.js','rag_quality.js','rag_orchestrator.js','rag_advanced.js','rag_cognitive.js','rag_computational.js','rag_memory.js','rag_causal.js','rag_trust.js','rag_extension_registry.js','deno_intelligence.js','deno_ui.js']) {
     assert.ok(sw.includes('./lib/' + f), 'sw.js missing ' + f);
@@ -1011,9 +1011,23 @@ test('DENO v1.0.0 exposes explicit capability registry, refuses implicit borrowe
     const genericModel=await DENO.run('assistant_reply',{query:'برای نوشتن نامه رسمی چه نکته‌هایی مهم است؟'});
     assert.strictEqual(genericModel.kind,'generated_answer');
     assert.match(genericModel.answer,/پاسخ نمونه/);
+    const prevGrAsk=globalThis.grAsk,prevGrText=globalThis.grText;let scopedMode='';
+    try{
+      globalThis.grAsk=(q,o)=>{scopedMode=o.mode;return {v:'ok',main:{txt:'ماده ۲: درخواست در مهلت مقرر ارائه شود.',c:{title:'بخشنامه نمونه',pg:2,where:'ماده ۲'}},sup:[]}};
+      globalThis.grText=()=> 'پاسخ مستند نمونه با نشانی صفحه ۲';
+      const bankWithEvidence=await DENO.run('assistant_reply',{query:'شرایط وام بانکی چیست؟'});
+      assert.strictEqual(bankWithEvidence.kind,'generated_answer');
+      assert.strictEqual(scopedMode,'scope');
+      assert.strictEqual(bankWithEvidence.evidence[0].title,'بخشنامه نمونه');
+      globalThis.OC.loaded=false;
+      const legacyOnly=await DENO.run('assistant_reply',{query:'شرایط وام بانکی چیست؟'});
+      assert.strictEqual(legacyOnly.kind,'legacy_evidence');
+      assert.match(legacyOnly.answer,/پاسخ مستند نمونه/);
+      globalThis.OC.loaded=true;
+    }finally{globalThis.grAsk=prevGrAsk;globalThis.grText=prevGrText}
     const bankNoEvidence=await DENO.run('assistant_reply',{query:'شرایط وام بانکی چیست؟'});
     assert.strictEqual(bankNoEvidence.kind,'insufficient_evidence');
-    assert.strictEqual(modelCalled,1);
+    assert.strictEqual(modelCalled,2);
   }finally{globalThis.OC=prevOC}
   const prevD2=globalThis.DOCS2,prevDocText=globalThis.docText,prevDocIn=globalThis.docIn;
   try{

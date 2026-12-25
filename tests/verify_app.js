@@ -102,6 +102,12 @@ const RAGInf = require(path.join(ROOT, 'lib/rag_inference.js'));
 const RAGQuality = require(path.join(ROOT, 'lib/rag_quality.js'));
 const RAGPipeline = require(path.join(ROOT, 'lib/rag_orchestrator.js'));
 const RAGAdvanced = require(path.join(ROOT, 'lib/rag_advanced.js'));
+const RAGCognitive = require(path.join(ROOT, 'lib/rag_cognitive.js'));
+const RAGComputational = require(path.join(ROOT, 'lib/rag_computational.js'));
+const RAGMemory = require(path.join(ROOT, 'lib/rag_memory.js'));
+const RAGCausal = require(path.join(ROOT, 'lib/rag_causal.js'));
+const RAGTrust = require(path.join(ROOT, 'lib/rag_trust.js'));
+const RAGExtensions = require(path.join(ROOT, 'lib/rag_extension_registry.js'));
 test('Advanced Agentic Hybrid RAG v1.0.0 combines expansion, hybrid retrieval, reranking, citations, multi-hop & structured directive analysis', () => {
   assert.strictEqual(AARAG.version, '1.0.0');
   const prior = { id:'old', title:'دستورالعمل قبلی', no:'۱۲۳۴۵۶', date:'۱۴۰۴/۰۱/۰۱', status:'active', text:'ماده ۲. سقف تسهیلات سرمایه در گردش حداکثر ۱۰۰ میلیارد ریال است. درخواست باید همراه وثیقه ملکی باشد.' };
@@ -133,7 +139,7 @@ test('Advanced RAG modular reasoning: multi-step/agents/reflection/CoV, graph, t
   const prior={id:'old',title:'دستورالعمل قبلی',no:'۱۲۳۴۵۶',date:'۱۴۰۴/۰۱/۰۱',status:'active',text:'ماده ۲. سقف تسهیلات سرمایه در گردش حداکثر ۱۰۰ میلیارد ریال است. درخواست باید همراه وثیقه ملکی باشد.'};
   const fresh={id:'fresh',title:'بخشنامه جدید',no:'۷۷۷۰۰۱',date:'۱۴۰۵/۰۱/۲۰',status:'active',text:'فصل اول کلیات\nماده ۱. این بخشنامه از تاریخ ۱۴۰۵/۰۲/۰۱ لازم الاجرا است.\nماده ۲. کلیه شعب موظفند درخواست تسهیلات را بررسی کنند.\nتبصره ۱. مشتریان واجد شرایط از تخفیف کارمزد برخوردار می‌شوند.\nماده ۳. اعطای تسهیلات بیش از ۱۵۰ میلیارد ریال ممنوع است.\nماده ۴. بخشنامه شماره ۱۲۳۴۵۶ در موارد مغایر جایگزین می‌شود.'};
   const docs=[fresh,prior],chunks=AARAG.chunkDocuments(docs,{maxChars:180,overlap:30}),q='زمان اجرا، الزامات، ممنوعیت و ارتباط بخشنامه جدید چیست؟';
-  assert.strictEqual(RAGPipeline.capabilities.length,43);
+  assert.strictEqual(RAGPipeline.capabilities.length,86);
   assert.strictEqual(RAGAdvanced.capabilities.length,18);
   for (const c of RAGAdvanced.capabilities) assert.ok(c.inputs && c.outputs && c.dependencies && c.qualityMetric, c.id + ' missing operational contract');
   const latent=RAGAdvanced.latentRelationships(chunks,{threshold:0,maxPairs:50});assert.ok(Array.isArray(latent.edges));
@@ -187,9 +193,65 @@ test('Advanced RAG modular reasoning: multi-step/agents/reflection/CoV, graph, t
   assert.ok(run.plan.steps.length>=3 && run.agents.agents.length===5 && run.trace.some(x=>x.step==='multi_step_subqueries'));
   assert.ok(run.runtimeQuality && run.runtimeMs>=0 && typeof run.abstained==='boolean');
   assert.ok(run.advanced.latentRelationships && run.advanced.knowledgeGaps && run.advanced.governance && run.advanced.dynamicRoute);
+  assert.strictEqual(run.version,'1.2.0');
+  assert.ok(run.cognitiveAnalysis && run.auditRecord && run.capabilityStatus.total===43);
+  assert.strictEqual(run.auditRecord.reproducible,true);
+  const computed=RAGPipeline.run(q,chunks,docs,{limit:5,maxRounds:1,expression:'x*2+1',variables:{x:4},statisticalSample:[1,2,3,4],seed:77});
+  assert.strictEqual(computed.optionalComputations.symbolic.value,9);
+  assert.strictEqual(computed.optionalComputations.statisticalInference.seed,77);
   assert.strictEqual(run.advanced.crossReferenceIntelligence.graph.stats.nodes,docs.length);
   const bayesRequest=RAGPipeline.run('احتمال بیزی این وضعیت چقدر است؟',chunks,docs,{limit:5,maxRounds:1});
   assert.strictEqual(bayesRequest.requestedAnalyses.find(x=>x.id==='bayesian').status,'insufficient_input');
+});
+
+test('Cognitive/computational/causal/memory/trust modules: unit, integration and analytical checks', () => {
+  assert.strictEqual(RAGComputational.evaluateExpression('(x+2)*3-1',{x:2}).value,11);
+  assert.throws(()=>RAGComputational.evaluateExpression('x+1',{x:'bad'}),/variable_missing/);
+  const optimum=RAGComputational.goldenSection(x=>(x-3.25)**2,-5,10);assert.ok(Math.abs(optimum.x-3.25)<1e-4&&optimum.converged);
+  const knap=RAGComputational.knapsack([{id:'a',weight:3,value:4},{id:'b',weight:4,value:5},{id:'c',weight:2,value:3}],6);assert.strictEqual(knap.totalValue,8);
+  const constrained=RAGComputational.constraintOptimize([{id:'a',v:4},{id:'b',v:8}],[{id:'vmax',test:x=>x.v<=6}],x=>x.v,'max');assert.strictEqual(constrained.best.candidate.id,'a');
+  const boot1=RAGComputational.bootstrapMean([1,2,3,4,5],{iterations:500,seed:123}),boot2=RAGComputational.bootstrapMean([1,2,3,4,5],{iterations:500,seed:123});assert.deepStrictEqual(boot1.interval,boot2.interval);
+  const mc1=RAGComputational.monteCarlo(r=>r(),{iterations:5000,seed:42}),mc2=RAGComputational.monteCarlo(r=>r(),{iterations:5000,seed:42});assert.strictEqual(mc1.mean,mc2.mean);assert.ok(Math.abs(mc1.mean-.5)<.03);assert.strictEqual(RAGComputational.monteCarlo(r=>r(),{iterations:100,seed:0}).seed,0);
+  const forecast=RAGComputational.timeSeriesForecast([2,4,6,8,10,12],2,{iterations:500,seed:9});assert.strictEqual(forecast.forecasts.length,2);assert.deepStrictEqual(forecast.forecasts,RAGComputational.timeSeriesForecast([2,4,6,8,10,12],2,{iterations:500,seed:9}).forecasts);
+  const tree=RAGComputational.scenarioTree({id:'root',children:[{probability:.25,node:{id:'down',value:0}},{probability:.75,node:{id:'up',value:10}}]});assert.strictEqual(tree.expected,7.5);
+  assert.strictEqual(RAGComputational.robustOptimize([{id:'a'},{id:'b'}],[{values:{a:5,b:3}},{values:{a:-2,b:2}}]).selected.option.id,'b');
+  assert.ok(RAGCognitive.hierarchicalPlan('تحلیل علت و زمان اجرای مقرره').goal.children.length>0);
+  assert.ok(RAGCognitive.recursiveSolve('زمان اجرا و علت تعارض اسناد',[],{maxDepth:2,maxNodes:12}).nodes<=12);
+  assert.ok(RAGCognitive.cognitiveErrorAudit([{claim:'حد ۱۰۰',citation:{documentId:'x',page:1}}],[{docId:'x',page:1,text:'مقدار مستند ۲۰ است'}])[0].issues.includes('numeric_claim_not_found_in_cited_chunk'));
+  const mem=RAGMemory.createSession();assert.strictEqual(mem.remember({content:'روند عملیاتی ثبت پرونده',citation:{documentId:'d1',page:2},kind:'procedure'}).ok,true);assert.strictEqual(mem.remember({content:'محرمانه',sensitive:true,citation:{documentId:'d1'}}).ok,false);assert.ok(mem.search('ثبت پرونده').length);assert.strictEqual(mem.consolidate().groups.length,0);assert.strictEqual(mem.capabilities.persistentLongTermMemory,false);
+  const updated=mem.update('memory-1',{content:'روند اصلاح‌شده ثبت پرونده'},{documentId:'d2',page:4});assert.strictEqual(updated.ok,true);assert.strictEqual(mem.list().find(x=>x.id==='memory-1').status,'superseded');
+  const scm={nodes:[{id:'Y',parents:['X'],equation:c=>2*c.X}],assumptions:['ساختار خطی ثابت'],citations:[{documentId:'study1'}]};assert.strictEqual(RAGCausal.evaluateSCM(scm,{X:2},{}).values.Y,4);assert.strictEqual(RAGCausal.scmEffect(scm,{X:2},[{}, {X:3}],'Y').difference,2);assert.throws(()=>RAGCausal.evaluateSCM({nodes:[{id:'a',parents:['b'],equation:()=>1},{id:'b',parents:['a'],equation:()=>1}]},{},{}),/cycle/);
+  assert.strictEqual(RAGCausal.mediation({a:2,b:3,seA:.1,seB:.2,citations:[{documentId:'d'}]}).indirectEffect,6);assert.strictEqual(RAGCausal.differenceInDifferences({treatedPre:10,treatedPost:14,controlPre:8,controlPost:9,citations:[{documentId:'d'}]}).estimate,3);assert.strictEqual(RAGCausal.causalReadiness([]).status,'causal_identification_not_performed');
+  assert.strictEqual(RAGTrust.explainLinear({intercept:1,features:{a:2,b:3},weights:{a:4,b:-1}}).reconstructedScore,6);
+  const audit=RAGTrust.auditAnalysis({moduleVersion:'test-1',inputs:{a:1},output:{b:2},sources:[{id:'s'}],assumptions:[],method:'test',deterministic:true,stochastic:false});assert.strictEqual(audit.reproducible,true);assert.strictEqual(audit.inputFingerprint,RAGTrust.auditAnalysis({moduleVersion:'test-1',inputs:{a:1},output:{b:2},sources:[{id:'s'}],assumptions:[],method:'test',deterministic:true,stochastic:false}).inputFingerprint);
+  const trail=RAGTrust.createAuditTrail();trail.append({action:'run'});trail.append({action:'review'});assert.strictEqual(trail.verify(),true);
+  assert.strictEqual(RAGTrust.dataQuality([{id:1,n:'x',src:null},{id:1,n:2,src:'s'}],{idField:'id',required:['n'],numeric:['n'],sourceField:'src'}).counts.invalidNumeric,1);
+  assert.strictEqual(RAGTrust.biasMetrics([{g:'A',p:1},{g:'A',p:0},{g:'B',p:0}],{group:'g',selected:'p',minimumGroupSize:1}).selectionRateGap,.5);
+  assert.strictEqual(RAGTrust.fallbackChain([{id:'fails',run(){throw Error('offline')}},{id:'works',run(){return {ok:true,value:7}}}]).selected,'works');
+  assert.strictEqual(RAGExtensions.features.length,43);assert.strictEqual(RAGExtensions.toolAssessments.length,8);assert.strictEqual(RAGExtensions.features.find(x=>x.id==='Causal Discovery').status,'not_implemented_by_design');
+});
+
+test('Analytical correctness: seeded simulation, forecast intervals and probability trees reproduce exactly', () => {
+  const a=RAGComputational.monteCarlo(r=>r()*10,{iterations:1200,seed:2026}),b=RAGComputational.monteCarlo(r=>r()*10,{iterations:1200,seed:2026});
+  assert.deepStrictEqual(a,b);
+  assert.ok(Math.abs(a.mean-5)<0.25);
+  const f1=RAGComputational.timeSeriesForecast([10,12,14,16,18,20],3,{iterations:700,seed:17});
+  const f2=RAGComputational.timeSeriesForecast([10,12,14,16,18,20],3,{iterations:700,seed:17});
+  assert.deepStrictEqual(f1.forecasts,f2.forecasts);
+  assert.ok(f1.forecasts[0].median>20 && f1.forecasts[2].median>f1.forecasts[0].median);
+  assert.throws(()=>RAGComputational.scenarioTree({children:[{probability:.4,node:{value:1}}]}),/sum_to_one/);
+});
+
+test('Integration/readiness: registry distinguishes local tools from missing model/storage infrastructure', () => {
+  assert.strictEqual(RAGExtensions.features.length,43);
+  assert.strictEqual(RAGExtensions.summary().implemented,15);
+  assert.strictEqual(RAGExtensions.summary().reused,7);
+  assert.strictEqual(RAGExtensions.summary().needsInfrastructure,3);
+  assert.strictEqual(RAGExtensions.toolAssessments.length,8);
+  assert.ok(RAGExtensions.toolAssessments.every(t=>t.decision==='not_added'&&t.reason));
+  assert.strictEqual(RAGTrust.capabilityRegistry().learnedModelEnsemble.available,false);
+  assert.strictEqual(RAGExtensions.features.find(x=>x.id==='Long-Term Semantic Memory').status,'requires_storage_backend');
+  assert.strictEqual(RAGExtensions.features.find(x=>x.id==='Dynamic Model Routing').status,'local_tool_routing_only');
 });
 
 test('BankingEncyclopedia v2 has 37 searchable entries, including detailed check-law workflows', () => {
@@ -287,10 +349,11 @@ test('BankingKB.importUpdatePack updates sources & logs without mutating baselin
   KB.UPDATE_LOG.shift();
 });
 
-test('sw.js bumps cache to v24 and precaches all modular Advanced RAG engines', () => {
+test('sw.js bumps cache to v25 and precaches all modular Advanced RAG engines', () => {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('shahr-pc-unified-v24'));
-  for (const f of ['advanced_agentic_rag.js','rag_relationships.js','rag_reasoning.js','rag_inference.js','rag_quality.js','rag_orchestrator.js','rag_advanced.js']) {
+  assert.ok(sw.includes('shahr-pc-unified-v25'));
+  assert.ok(html.indexOf('src="lib/rag_extension_registry.js"')<html.indexOf('src="lib/rag_orchestrator.js"'),'registry must load before orchestrator initialization');
+  for (const f of ['advanced_agentic_rag.js','rag_relationships.js','rag_reasoning.js','rag_inference.js','rag_quality.js','rag_orchestrator.js','rag_advanced.js','rag_cognitive.js','rag_computational.js','rag_memory.js','rag_causal.js','rag_trust.js','rag_extension_registry.js']) {
     assert.ok(sw.includes('./lib/' + f), 'sw.js missing ' + f);
     assert.ok(html.includes('src="lib/' + f + '"'), 'index.html missing ' + f);
   }
@@ -942,7 +1005,7 @@ function httpHead(p){
     '/lib/unified_shell.js', '/lib/fa_norm.js', '/lib/banking_taxonomy_v2.js',
     '/lib/banking_knowledge_base.js', '/lib/banking_engine_ui.js',
     '/lib/pro_banking_calc.js', '/lib/pro_banking_ui.js', '/lib/avg_coef_advisor.js',
-    '/lib/suite_hub.js', '/lib/scenario_ai.js', '/lib/scenario_builder.js', '/lib/circular_architect.js', '/lib/circular_ai.js', '/lib/circular_cof_econ.js', '/lib/bank_credit_intelligence.js', '/lib/circular_scenario_bridge.js', '/lib/advanced_agentic_rag.js', '/lib/rag_relationships.js', '/lib/rag_reasoning.js', '/lib/rag_inference.js', '/lib/rag_quality.js', '/lib/rag_orchestrator.js'
+    '/lib/suite_hub.js', '/lib/scenario_ai.js', '/lib/scenario_builder.js', '/lib/circular_architect.js', '/lib/circular_ai.js', '/lib/circular_cof_econ.js', '/lib/bank_credit_intelligence.js', '/lib/circular_scenario_bridge.js', '/lib/advanced_agentic_rag.js', '/lib/rag_relationships.js', '/lib/rag_reasoning.js', '/lib/rag_inference.js', '/lib/rag_quality.js', '/lib/rag_orchestrator.js', '/lib/rag_advanced.js', '/lib/rag_cognitive.js', '/lib/rag_computational.js', '/lib/rag_memory.js', '/lib/rag_causal.js', '/lib/rag_trust.js', '/lib/rag_extension_registry.js'
   ];
   let ok = 0;
   for (const f of files) {

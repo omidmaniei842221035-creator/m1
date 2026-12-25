@@ -354,9 +354,9 @@ test('BankingKB.importUpdatePack updates sources & logs without mutating baselin
   KB.UPDATE_LOG.shift();
 });
 
-test('sw.js bumps cache to v31 and precaches modular Advanced RAG engines and DENO', () => {
+test('sw.js bumps cache to v32 and precaches modular Advanced RAG engines and DENO', () => {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('shahr-pc-unified-v31'));
+  assert.ok(sw.includes('shahr-pc-unified-v32'));
   assert.ok(html.indexOf('src="lib/rag_extension_registry.js"')<html.indexOf('src="lib/rag_orchestrator.js"'),'registry must load before orchestrator initialization');
   for (const f of ['advanced_agentic_rag.js','rag_relationships.js','rag_reasoning.js','rag_inference.js','rag_quality.js','rag_orchestrator.js','rag_advanced.js','rag_cognitive.js','rag_computational.js','rag_memory.js','rag_causal.js','rag_trust.js','rag_extension_registry.js','deno_intelligence.js','deno_ui.js']) {
     assert.ok(sw.includes('./lib/' + f), 'sw.js missing ' + f);
@@ -953,7 +953,7 @@ test('DENO UI is a minimal scientist-chat with a custom mascot, one mic/send pai
   assert.ok(ui.includes('Universal Banking &amp; Credit Intelligence Scientist')===false);
   assert.ok(ui.includes('id="denoMic"') && ui.includes('id="denoSend"'));
   assert.ok(ui.includes("return ['assistant_reply',{query:q,history:session.slice(-5)}]"), 'free-form chat must pass the actual user question to DENO');
-  assert.ok(ui.includes("const KEY='deno.chat.v3'"), 'new conversation namespace avoids restoring stale chat UI state');
+  assert.ok(ui.includes("const KEY='deno.chat.v4'"), 'new conversation namespace avoids restoring stale chat UI state');
   assert.ok(!ui.includes('گفت‌وگو با دانشمند کوچولوی DENO'), 'use professional product label');
   assert.ok(ui.includes('webkitSpeechRecognition') && ui.includes('SpeechSynthesisUtterance'));
   assert.ok(!ui.includes('id="denoTools"') && !ui.includes('class="toolbar"') && !ui.includes('id="denoFile"'));
@@ -961,10 +961,10 @@ test('DENO UI is a minimal scientist-chat with a custom mascot, one mic/send pai
   assert.ok(html.includes('src="lib/deno_ui.js"'));
 });
 
-test('DENO v1.0.0 exposes explicit capability registry, refuses implicit borrower defaults, computes with user data and cites supplied evidence', async () => {
+test('DENO v1.1.0 exposes explicit capability registry, refuses implicit borrower defaults, computes with user data and cites supplied evidence', async () => {
   const BCI = require(path.join(ROOT, 'lib/bank_credit_intelligence.js'));
   const DENO = require(path.join(ROOT, 'lib/deno_intelligence.js'));
-  assert.strictEqual(DENO.version, '1.0.0');
+  assert.strictEqual(DENO.version, '1.1.0');
   assert.ok(DENO.registry().some(x => x.id === 'regulatory_search' && x.access.includes('محلی مجاز')));
   const missing = await DENO.run('credit_capacity', {});
   assert.strictEqual(missing.ok, false);
@@ -1012,22 +1012,24 @@ test('DENO v1.0.0 exposes explicit capability registry, refuses implicit borrowe
   assert.strictEqual(genericNoModel.kind,'general_limited');
   const prevOC=globalThis.OC;let modelCalled=0;
   try{
-    globalThis.OC={loaded:true,engine:{createChatCompletion:async messages=>{modelCalled++;assert.ok(messages.some(m=>m.role==='system'));return 'پاسخ نمونه با مدل محلی'}}};
+    globalThis.OC={loaded:true,engine:{createChatCompletion:async (messages,options)=>{modelCalled++;assert.ok(messages.some(m=>m.role==='system'));assert.ok(messages.some(m=>m.role==='user'&&m.content.includes('بسته استدلال آفلاین')&&m.content.length<3000));assert.ok(options.nPredict<=300);return 'پاسخ نمونه با مدل محلی'}}};
     const genericModel=await DENO.run('assistant_reply',{query:'برای نوشتن نامه رسمی چه نکته‌هایی مهم است؟'});
-    assert.strictEqual(genericModel.kind,'generated_answer');
+    assert.strictEqual(genericModel.kind,'reasoning_answer');
+    assert.ok(genericModel.analysis && genericModel.analysis.plan.length>0);
     assert.match(genericModel.answer,/پاسخ نمونه/);
     const prevGrAsk=globalThis.grAsk,prevGrText=globalThis.grText;let scopedMode='';
     try{
       globalThis.grAsk=(q,o)=>{scopedMode=o.mode;return {v:'ok',main:{txt:'ماده ۲: درخواست در مهلت مقرر ارائه شود.',c:{title:'بخشنامه نمونه',pg:2,where:'ماده ۲'}},sup:[]}};
       globalThis.grText=()=> 'پاسخ مستند نمونه با نشانی صفحه ۲';
       const bankWithEvidence=await DENO.run('assistant_reply',{query:'شرایط وام بانکی چیست؟'});
-      assert.strictEqual(bankWithEvidence.kind,'generated_answer');
+      assert.strictEqual(bankWithEvidence.kind,'reasoning_answer');
       assert.strictEqual(scopedMode,'scope');
       assert.strictEqual(bankWithEvidence.evidence[0].title,'بخشنامه نمونه');
       globalThis.OC.loaded=false;
       const legacyOnly=await DENO.run('assistant_reply',{query:'شرایط وام بانکی چیست؟'});
-      assert.strictEqual(legacyOnly.kind,'legacy_evidence');
-      assert.match(legacyOnly.answer,/پاسخ مستند نمونه/);
+      assert.strictEqual(legacyOnly.kind,'reasoned_analysis');
+      assert.ok(legacyOnly.analysis.evidence.length>0);
+      assert.ok(legacyOnly.analysis.interpretations.length>0);
       globalThis.OC.loaded=true;
     }finally{globalThis.grAsk=prevGrAsk;globalThis.grText=prevGrText}
     const bankNoEvidence=await DENO.run('assistant_reply',{query:'شرایط وام بانکی چیست؟'});
@@ -1049,6 +1051,43 @@ test('DENO v1.0.0 exposes explicit capability registry, refuses implicit borrowe
   assert.ok(['evidence_analysis','insufficient_evidence'].includes(withDoc.kind));
   assert.ok(withDoc.result && Array.isArray(withDoc.result.retrieval.evidence));
   if(withDoc.result.retrieval.evidence.length) assert.strictEqual(withDoc.result.retrieval.evidence[0].citation.page, 2);
+});
+
+test('DENO analysis suite: ten regulatory question intents on real Persian PDF-extracted evidence', async () => {
+  const DENO=require(path.join(ROOT,'lib/deno_intelligence.js'));
+  const selected=['d_59251','d_gamcard','d_barat','d_baratpay'];
+  const docs=selected.map(id=>{const meta=DOC_BASE.find(d=>d.id===id),pdf=KBT[id];return {id,title:meta&&meta.title||id,no:meta&&meta.no||id,date:meta&&meta.date||'',status:'unknown',kind:'circular',pages:pdf.p.map(([page,text])=>({page,text}))}}).filter(d=>KBT[d.id]);
+  assert.ok(docs.length>=3 && docs.reduce((n,d)=>n+d.pages.length,0)>20,'use actual Persian text extracted page-by-page from bundled circular PDFs');
+  const initial=await DENO.run('assistant_reply',{query:'اگر یکی از شروط اعتباری برقرار نباشد، چه اثری دارد؟ استثنا، تفاوت اسناد و مسیر اجرایی را با مستندات بررسی کن.',documents:docs});
+  assert.strictEqual(initial.kind,'reasoned_analysis');
+  assert.ok(initial.analysis.executionTrace.some(x=>x.step==='independent_agents')&&initial.analysis.executionTrace.some(x=>x.step==='chain_of_verification'));
+  assert.ok(initial.analysis.multiHop&&Array.isArray(initial.analysis.multiHop.hops));
+  const cases=[
+    ['این بند چه مفهومی دارد؟','interpretations'],
+    ['چه الزامات اجرایی ایجاد می‌کند؟','rules'],
+    ['اگر یکی از شروط برقرار نباشد چه می‌شود؟','scenarios'],
+    ['آیا در بخشنامه دیگری استثنا وجود دارد؟','interpretations'],
+    ['دو سند چه تفاوتی با یکدیگر دارند؟','sourceMeta'],
+    ['اگر شرایط پرونده تغییر کند نتیجه چه می‌شود؟','scenarios'],
+    ['چه اطلاعاتی برای تصمیم‌گیری هنوز کم است؟','uncertainty'],
+    ['بهترین مسیر اجرایی مستند چیست؟','evidence'],
+    ['چه ریسک‌هایی در اجرا وجود دارد؟','uncertainty'],
+    ['نتیجه را برای مدیر شعبه خلاصه کن.','summary']
+  ];
+  const scored=cases.map(([query,metric])=>{const a=DENO.reasonOverEvidence(query,initial.analysis?{retrieval:{evidence:initial.analysis.evidence.map(e=>({text:e.text,citation:e.citation})),reflection:{coverage:initial.analysis.quality.retrievalCoverage}},confidence:initial.analysis.confidence,contradictionCandidates:initial.analysis.contradictionCandidates,verification:{quality:{supported:initial.analysis.quality.verifiedClaimCount,total:initial.analysis.quality.claimCount}}}:null,docs,null);const value=metric==='summary'?a.summary:a[metric];const ok=metric==='scenarios'?Array.isArray(value)&&value.length>0:metric==='rules'?Array.isArray(value)&&a.interpretations.length>0:metric==='evidence'?Array.isArray(value)&&value.every(e=>e.citation&&e.text):metric==='sourceMeta'?Array.isArray(value)&&value.length>0:metric==='uncertainty'?Array.isArray(value):metric==='summary'?typeof value==='string'&&value.length>30:Array.isArray(value)&&value.length>0;return {query,metric,ok,citations:a.evidence.filter(e=>e.citation&&e.citation.documentId).length}});
+  assert.ok(scored.every(x=>x.ok),JSON.stringify(scored));
+  assert.ok(scored.every(x=>x.citations>0),'each response remains connected to retrieved source citations');
+  const rubric={reasoningCoverage:scored.filter(x=>x.ok).length/scored.length,citationCoverage:scored.filter(x=>x.citations>0).length/scored.length,structuralCompleteness:scored.filter(x=>x.ok&&initial.analysis.plan.length&&initial.analysis.interpretations.length&&initial.analysis.sourceMeta.length).length/scored.length,semanticLegalAccuracy:'not machine-certifiable; no legal gold labels were supplied'};
+  assert.strictEqual(rubric.reasoningCoverage,1);
+  assert.strictEqual(rubric.citationCoverage,1);
+  assert.strictEqual(rubric.structuralCompleteness,1);
+  assert.ok(initial.answer&&!initial.answer.includes(initial.analysis.evidence[0].text.slice(0,80)),'primary answer must synthesize rather than dump the retrieved passage');
+  assert.ok(fs.readFileSync(path.join(ROOT,'lib/deno_ui.js'),'utf8').includes('مشاهده متن مستند و جزئیات'),'raw source is secondary/collapsible in the chat UI');
+  assert.ok(rubric.semanticLegalAccuracy.includes('not machine-certifiable'));
+  assert.ok(initial.analysis.scenarios.every(x=>x.kind.includes('فرض')||x.citation),'hypothetical outcomes must not be asserted as law without an evidence citation');
+  assert.ok(initial.analysis.scenarios.some(x=>x.label==='شرط مندرج احراز شود'&&x.outcome.length>40),'when available, a condition is paired with its extracted documentary consequence');
+  assert.ok(initial.analysis.quality.confidenceCalibrated===false,'confidence must not be overstated as calibrated');
+  console.log('  DENO question rubric:',JSON.stringify({cases:scored.length,passed:scored.filter(x=>x.ok).length,evidenceLinked:scored.filter(x=>x.citations>0).length,realExtractedPages:docs.reduce((n,d)=>n+d.pages.length,0)}));
 });
 
 test('CircularBridge v1.0.0 links CircularArchitect, ScenarioBuilder, REAL DOC_BASE/KBT/BankingKB, CoF & 4 SVGs', () => {

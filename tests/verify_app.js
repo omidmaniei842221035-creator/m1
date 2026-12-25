@@ -86,9 +86,22 @@ test('v2 Classifier fixes empirical bugs on d_zav, d_mashaghel, d_staff, d_morv'
   console.log('');
 });
 
+test('Application release version is 5.0.0 in metadata and visible startup/about labels', () => {
+  assert.ok(html.includes('name="application-version" content="5.0.0"'));
+  assert.ok(html.includes('سامانه مشاور اعتباری نسخه ۵٫۰ (نهایی)'));
+  assert.ok(html.includes('نسخه ۵٫۰ (نهایی)</div>'));
+  assert.ok(html.includes('<span id="sbVer">نسخه ۵٫۰</span>'),'desktop sidebar footer must state version 5.0 directly');
+});
+
 // 4. Knowledge Base integrity tests
 const Encyclopedia = require(path.join(ROOT, 'lib/banking_encyclopedia.js'));
 const AARAG = require(path.join(ROOT, 'lib/advanced_agentic_rag.js'));
+const RAGRel = require(path.join(ROOT, 'lib/rag_relationships.js'));
+const RAGReason = require(path.join(ROOT, 'lib/rag_reasoning.js'));
+const RAGInf = require(path.join(ROOT, 'lib/rag_inference.js'));
+const RAGQuality = require(path.join(ROOT, 'lib/rag_quality.js'));
+const RAGPipeline = require(path.join(ROOT, 'lib/rag_orchestrator.js'));
+const RAGAdvanced = require(path.join(ROOT, 'lib/rag_advanced.js'));
 test('Advanced Agentic Hybrid RAG v1.0.0 combines expansion, hybrid retrieval, reranking, citations, multi-hop & structured directive analysis', () => {
   assert.strictEqual(AARAG.version, '1.0.0');
   const prior = { id:'old', title:'دستورالعمل قبلی', no:'۱۲۳۴۵۶', date:'۱۴۰۴/۰۱/۰۱', status:'active', text:'ماده ۲. سقف تسهیلات سرمایه در گردش حداکثر ۱۰۰ میلیارد ریال است. درخواست باید همراه وثیقه ملکی باشد.' };
@@ -115,6 +128,70 @@ test('Advanced Agentic Hybrid RAG v1.0.0 combines expansion, hybrid retrieval, r
   const panel=AARAG.uiReview({full:fresh.text,meta:{title:fresh.title,no:fresh.no,date:fresh.date}});
   assert.ok(panel.includes('Advanced Agentic Hybrid RAG') && panel.includes('پرسش از متن سند'));
 });
+
+test('Advanced RAG modular reasoning: multi-step/agents/reflection/CoV, graph, time, conflicts and source validation', () => {
+  const prior={id:'old',title:'دستورالعمل قبلی',no:'۱۲۳۴۵۶',date:'۱۴۰۴/۰۱/۰۱',status:'active',text:'ماده ۲. سقف تسهیلات سرمایه در گردش حداکثر ۱۰۰ میلیارد ریال است. درخواست باید همراه وثیقه ملکی باشد.'};
+  const fresh={id:'fresh',title:'بخشنامه جدید',no:'۷۷۷۰۰۱',date:'۱۴۰۵/۰۱/۲۰',status:'active',text:'فصل اول کلیات\nماده ۱. این بخشنامه از تاریخ ۱۴۰۵/۰۲/۰۱ لازم الاجرا است.\nماده ۲. کلیه شعب موظفند درخواست تسهیلات را بررسی کنند.\nتبصره ۱. مشتریان واجد شرایط از تخفیف کارمزد برخوردار می‌شوند.\nماده ۳. اعطای تسهیلات بیش از ۱۵۰ میلیارد ریال ممنوع است.\nماده ۴. بخشنامه شماره ۱۲۳۴۵۶ در موارد مغایر جایگزین می‌شود.'};
+  const docs=[fresh,prior],chunks=AARAG.chunkDocuments(docs,{maxChars:180,overlap:30}),q='زمان اجرا، الزامات، ممنوعیت و ارتباط بخشنامه جدید چیست؟';
+  assert.strictEqual(RAGPipeline.capabilities.length,43);
+  assert.strictEqual(RAGAdvanced.capabilities.length,18);
+  for (const c of RAGAdvanced.capabilities) assert.ok(c.inputs && c.outputs && c.dependencies && c.qualityMetric, c.id + ' missing operational contract');
+  const latent=RAGAdvanced.latentRelationships(chunks,{threshold:0,maxPairs:50});assert.ok(Array.isArray(latent.edges));
+  assert.ok(RAGAdvanced.patternMining(chunks).frequentTerms.length>0);
+  assert.ok(RAGAdvanced.semanticClusters(chunks).length>0);
+  assert.ok(RAGAdvanced.resolveEntities(['بانک شهر','بانک شهر']).some(x=>x.members.length===2));
+  assert.ok(RAGAdvanced.knowledgeGaps('سقف یکتای ناشناخته',chunks).missingTerms.includes('ناشناخته'));
+  assert.ok(RAGAdvanced.crossReferences(q,chunks,docs).links.length>0);
+  assert.strictEqual(RAGAdvanced.multidimensional([{area:'الف',v:2},{area:'الف',v:4}],['area'],'v').groups.area['الف'].mean,3);
+  assert.strictEqual(RAGAdvanced.reasonModes([{text:'قاعده نمونه'}],'نتیجه نمونه').deductive.type,'conditional_rule_application');
+  assert.ok(RAGAdvanced.analogies(q,chunks,2).length>0);
+  assert.ok(RAGAdvanced.adversarial(q,chunks,2).supporting.length>0);
+  assert.ok(RAGAdvanced.impactAnalysis(docs,chunks,['fresh']).impacted.length>0);
+  assert.strictEqual(RAGAdvanced.route('آمار میانگین نرخ').route,'numeric');
+  assert.ok(RAGAdvanced.selectTools('تاریخ اجرای بخشنامه').selected.includes('temporal_scan'));
+  assert.strictEqual(RAGAdvanced.domainIntelligence('تسهیلات بانکی').status,'taxonomy_candidate');
+  assert.ok(RAGAdvanced.governance({runtimeQuality:{retrievedEvidence:0},confidence:{calibrated:false}}).issues.includes('evidence_below_policy'));
+  const bench=RAGAdvanced.benchmark([{id:'ok',input:1,expected:{contains:'ok'}},{id:'throws',input:0}],x=>{if(!x)throw Error('expected');return {answer:'ok'}});assert.strictEqual(bench.summary.cases,2);assert.strictEqual(bench.rows[1].ok,false);
+  const pl=RAGReason.plan(q);assert.ok(pl.steps.length>=3);
+  const adapt=RAGReason.adaptiveRetrieve(q,chunks,{maxRounds:3,limit:6});assert.ok(adapt.rounds.length>=1);
+  const agents=RAGReason.multiAgent(q,chunks);assert.strictEqual(agents.agents.length,5);
+  const cov=RAGReason.chainOfVerification(q,chunks);assert.ok(cov.claims.length && cov.claims.some(c=>c.supported));
+  const graph=RAGRel.buildGraph(docs,chunks);assert.ok(graph.stats.edges>=1 && RAGRel.traverse(graph,'fresh',2).some(x=>x.to==='old'));
+  assert.ok(RAGRel.temporalIndex(docs,chunks).some(x=>x.eventDate==='1405/02/01'));
+  assert.ok(RAGRel.detectContradictions(chunks).some(x=>x.status==='candidate_unconfirmed'));
+  const cited=AARAG.citation(chunks.find(c=>c.docId==='fresh'&&c.subsection.includes('ماده ۲')));
+  assert.strictEqual(RAGRel.verifyCitation(cited.quote,cited,chunks).level,'exactly_cited_claim');
+  assert.strictEqual(RAGRel.verifyCitation('ادعای ساختگی بدون شاهد',cited,chunks).valid,false);
+  assert.strictEqual(RAGInf.bayesianUpdate(.1,[{label:'مدرک نمونه',likelihoodRatio:4,citation:cited}]).ok,true);
+  assert.strictEqual(RAGInf.bayesianUpdate(null,[]).ok,false);
+  assert.strictEqual(RAGInf.counterfactual({baseline:100,delta:-20}).result,80);
+  assert.strictEqual(RAGInf.scenarioSensitivity({baseline:100,shocks:[{name:'تنش',delta:-15}],threshold:90,direction:'min'}).threshold.breaches.length,1);
+  assert.strictEqual(RAGInf.describe([1,2,3]).mean,2);
+  assert.strictEqual(RAGInf.predictTrend([1,2,3],2,{citations:[cited]}).forecasts.length,2);
+  assert.strictEqual(RAGInf.decisionRank([{name:'الف',scores:{cost:2}}],[{id:'cost',weight:1,direction:'lower'}]).ranking[0].option,'الف');
+  assert.ok(RAGInf.causalSignals([{text:'افزایش نرخ باعث کاهش تقاضا شد.',docId:'fresh',title:'بخشنامه'}]).length);
+  assert.ok(RAGInf.hypotheses('ممنوعیت تسهیلات',chunks).every(h=>h.status==='untested'));
+  assert.ok(RAGInf.rootCauseAnalysis([{symptom:'سقف اعتباری'}],chunks).length);
+  assert.strictEqual(RAGInf.causalEffect({treatment:[2,3],control:[1,1],design:'observational',citations:[cited]}).status,'association_only_not_causal');
+  assert.strictEqual(RAGInf.testHypothesis({claim:'سقف تسهیلات'},chunks).type,'hypothesis_test_not_fact');
+  const qualityCases=[{expectedChunkIds:['a'],retrievedChunkIds:['a'],claims:[{verification:{valid:true,exactQuote:true}}],shouldAbstain:true,abstained:true,calibration:[{confidence:1,correct:true}]}];
+  const evalReport=RAGQuality.runEvaluation(qualityCases);assert.strictEqual(evalReport.quality.releaseEligible,true);
+  assert.strictEqual(RAGQuality.confidence({coverage:1,citationValidity:1}).calibrated,false);
+  const training=Array.from({length:24},(_,i)=>({confidence:.8,correct:i<20}));
+  const calibrator=RAGQuality.fitCalibration(training,2);assert.strictEqual(calibrator.ok,true);
+  assert.strictEqual(RAGQuality.applyCalibration(.8,calibrator).calibrated,true);
+  const proposal=RAGQuality.improvementProposal('synonym',{term:'آزمایشی'});
+  assert.strictEqual(RAGQuality.approveImprovement(proposal,evalReport,false).applied,false);
+  assert.strictEqual(RAGQuality.approveImprovement(proposal,evalReport,true).applied,false);
+  const run=RAGPipeline.run(q,chunks,docs,{limit:8,maxRounds:2});
+  assert.ok(run.plan.steps.length>=3 && run.agents.agents.length===5 && run.trace.some(x=>x.step==='multi_step_subqueries'));
+  assert.ok(run.runtimeQuality && run.runtimeMs>=0 && typeof run.abstained==='boolean');
+  assert.ok(run.advanced.latentRelationships && run.advanced.knowledgeGaps && run.advanced.governance && run.advanced.dynamicRoute);
+  assert.strictEqual(run.advanced.crossReferenceIntelligence.graph.stats.nodes,docs.length);
+  const bayesRequest=RAGPipeline.run('احتمال بیزی این وضعیت چقدر است؟',chunks,docs,{limit:5,maxRounds:1});
+  assert.strictEqual(bayesRequest.requestedAnalyses.find(x=>x.id==='bayesian').status,'insufficient_input');
+});
+
 test('BankingEncyclopedia v2 has 37 searchable entries, including detailed check-law workflows', () => {
   assert.strictEqual(Encyclopedia.version, '2.0.0');
   assert.strictEqual(Encyclopedia.entries.length, 37);
@@ -210,11 +287,13 @@ test('BankingKB.importUpdatePack updates sources & logs without mutating baselin
   KB.UPDATE_LOG.shift();
 });
 
-test('sw.js bumps cache to v20 and precaches all lib modules including expanded encyclopedia and Advanced RAG', () => {
+test('sw.js bumps cache to v24 and precaches all modular Advanced RAG engines', () => {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('shahr-pc-unified-v20'));
-  assert.ok(sw.includes('./lib/advanced_agentic_rag.js'));
-  assert.ok(html.includes('src="lib/advanced_agentic_rag.js"'));
+  assert.ok(sw.includes('shahr-pc-unified-v24'));
+  for (const f of ['advanced_agentic_rag.js','rag_relationships.js','rag_reasoning.js','rag_inference.js','rag_quality.js','rag_orchestrator.js','rag_advanced.js']) {
+    assert.ok(sw.includes('./lib/' + f), 'sw.js missing ' + f);
+    assert.ok(html.includes('src="lib/' + f + '"'), 'index.html missing ' + f);
+  }
   for (const f of ['fa_norm.js','banking_taxonomy_v2.js','banking_knowledge_base.js','banking_engine_ui.js','pro_banking_calc.js','pro_banking_ui.js','avg_coef_advisor.js','suite_hub.js','scenario_ai.js','scenario_builder.js','circular_architect.js','circular_ai.js','circular_cof_econ.js','bank_credit_intelligence.js','circular_scenario_bridge.js']) {
     assert.ok(sw.includes('./lib/' + f), 'sw.js missing ' + f);
     assert.ok(html.includes('src="lib/' + f + '"'), 'index.html missing ' + f);
@@ -406,7 +485,14 @@ test('ScenarioEngine evaluates 4 presets, 23 services, hard blocks, muni exclusi
     const fontSizes = [...svg.matchAll(/font-size="([\d.]+)"/g)].map(m => +m[1]);
     assert.ok(Math.min(...fontSizes) >= 8.0, `font size too small (${Math.min(...fontSizes)}) on ${k}`);
   }
-  assert.strictEqual(SE.version, '3.0.0');
+  assert.strictEqual(SE.version, '3.1.0');
+  const sensitivityInput=JSON.parse(JSON.stringify(SE.PRESETS.corp_prod));
+  const sensitivityBefore=JSON.stringify(sensitivityInput);
+  const sensitivity=SE.analyzeSensitivity(sensitivityInput,10);
+  assert.ok(sensitivity.rows.length>0 && sensitivity.rows.some(r=>r.id==='wc'));
+  assert.strictEqual(sensitivity.mutatedInput,false);
+  assert.strictEqual(JSON.stringify(sensitivityInput),sensitivityBefore,'sensitivity tool must be read-only');
+  assert.strictEqual(SE.analyzeSensitivity(sensitivityInput,40).changePct,25,'sensitivity perturbation must be capped');
   assert.strictEqual(SE.SVG_W, 1140);
   assert.strictEqual(SE.LAYOUT_MODES.length, 4);
   assert.strictEqual(SE.EDGE_STYLES.length, 3);
@@ -856,7 +942,7 @@ function httpHead(p){
     '/lib/unified_shell.js', '/lib/fa_norm.js', '/lib/banking_taxonomy_v2.js',
     '/lib/banking_knowledge_base.js', '/lib/banking_engine_ui.js',
     '/lib/pro_banking_calc.js', '/lib/pro_banking_ui.js', '/lib/avg_coef_advisor.js',
-    '/lib/suite_hub.js', '/lib/scenario_ai.js', '/lib/scenario_builder.js', '/lib/circular_architect.js', '/lib/circular_ai.js', '/lib/circular_cof_econ.js', '/lib/bank_credit_intelligence.js', '/lib/circular_scenario_bridge.js', '/lib/advanced_agentic_rag.js'
+    '/lib/suite_hub.js', '/lib/scenario_ai.js', '/lib/scenario_builder.js', '/lib/circular_architect.js', '/lib/circular_ai.js', '/lib/circular_cof_econ.js', '/lib/bank_credit_intelligence.js', '/lib/circular_scenario_bridge.js', '/lib/advanced_agentic_rag.js', '/lib/rag_relationships.js', '/lib/rag_reasoning.js', '/lib/rag_inference.js', '/lib/rag_quality.js', '/lib/rag_orchestrator.js'
   ];
   let ok = 0;
   for (const f of files) {

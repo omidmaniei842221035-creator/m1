@@ -354,9 +354,9 @@ test('BankingKB.importUpdatePack updates sources & logs without mutating baselin
   KB.UPDATE_LOG.shift();
 });
 
-test('sw.js bumps cache to v33 and precaches modular Advanced RAG engines and DENO', () => {
+test('sw.js bumps cache to v35 and precaches modular Advanced RAG engines and DENO NEXUS', () => {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('shahr-pc-unified-v33'));
+  assert.ok(sw.includes('shahr-pc-unified-v35'));
   assert.ok(html.indexOf('src="lib/rag_extension_registry.js"')<html.indexOf('src="lib/rag_orchestrator.js"'),'registry must load before orchestrator initialization');
   for (const f of ['advanced_agentic_rag.js','rag_relationships.js','rag_reasoning.js','rag_inference.js','rag_quality.js','rag_orchestrator.js','rag_advanced.js','rag_cognitive.js','rag_computational.js','rag_memory.js','rag_causal.js','rag_trust.js','rag_extension_registry.js','deno_intelligence.js','deno_ui.js']) {
     assert.ok(sw.includes('./lib/' + f), 'sw.js missing ' + f);
@@ -962,10 +962,10 @@ test('DENO UI provides scientist-chat plus a dedicated evidence-rerun What-If co
   assert.ok(html.includes('src="lib/deno_ui.js"'));
 });
 
-test('DENO v1.2.0 exposes explicit capability registry, refuses implicit borrower defaults, computes with user data and cites supplied evidence', async () => {
+test('DENO v1.3.0 exposes explicit capability registry, refuses implicit borrower defaults, computes with user data and cites supplied evidence', async () => {
   const BCI = require(path.join(ROOT, 'lib/bank_credit_intelligence.js'));
   const DENO = require(path.join(ROOT, 'lib/deno_intelligence.js'));
-  assert.strictEqual(DENO.version, '1.2.0');
+  assert.strictEqual(DENO.version, '1.3.0');
   assert.ok(DENO.registry().some(x => x.id === 'regulatory_search' && x.access.includes('محلی مجاز')));
   const missing = await DENO.run('credit_capacity', {});
   assert.strictEqual(missing.ok, false);
@@ -1054,9 +1054,22 @@ test('DENO v1.2.0 exposes explicit capability registry, refuses implicit borrowe
   if(withDoc.result.retrieval.evidence.length) assert.strictEqual(withDoc.result.retrieval.evidence[0].citation.page, 2);
 });
 
+test('DENO NEXUS audits available infrastructure, ingests cited document candidates, plans retrieval and records review-only feedback', async () => {
+  const Nexus=require(path.join(ROOT,'lib/deno_nexus.js'));
+  const audit=Nexus.audit();assert.strictEqual(audit.name,'DENO NEXUS');assert.ok(audit.components.retrieval.status==='available');assert.strictEqual(audit.components.vectorStore.status,'not_implemented');assert.strictEqual(audit.components.feedback.automaticKnowledgeMutation,false);
+  const doc={id:'nexus-fixture',title:'آزمایش NEXUS',pages:[{page:2,text:'ماده ۲. در صورت تکمیل مدارک، بررسی درخواست الزامی است. سقف تسهیلات ۱۰۰ میلیون ریال است.'}]};
+  const ingested=Nexus.ingest(doc,[]);assert.strictEqual(ingested.ok,true);assert.ok(ingested.chunks>0);assert.ok(ingested.analysis.clauses.length>0);assert.ok(ingested.amountCandidates.some(x=>x.page===2));
+  let retrievals=0;const coordinated=Nexus.analyze({query:'شرط و سقف تسهیلات چیست؟',documents:[doc],retrieve(q){retrievals++;return {retrieval:{evidence:[{text:doc.pages[0].text,citation:{documentId:doc.id,title:doc.title,page:2}}],reflection:{coverage:1}},confidence:{band:'medium'},trace:[]}},reason(q,rag,docs){return {summary:'تحلیل نمونه',evidence:rag.retrieval.evidence,interpretations:[],quality:{retrievalCoverage:1},uncertainty:[]}}});
+  assert.strictEqual(coordinated.ok,true);assert.ok(retrievals>=1);assert.ok(coordinated.orchestrationTrace.some(x=>x.step==='query_understanding'));
+  const f=Nexus.recordFeedback({rating:'not_helpful',query:'سوال آزمایشی',citations:[{documentId:doc.id,page:2}]});assert.strictEqual(f.ok,true);assert.strictEqual(f.automaticLearning,false);assert.ok(f.record.status.includes('unreviewed'));assert.ok(Nexus.feedbackCases().length>0);Nexus.clearFeedback();
+  assert.ok(html.includes('src="lib/deno_nexus.js"'));
+  assert.ok(fs.readFileSync(path.join(ROOT,'lib/deno_ui.js'),'utf8').includes('addFeedback(answerBubble'), 'UI collects review-only feedback');
+  const tool=await Nexus.runTool('inventory',{});assert.strictEqual(tool.ok,true);assert.ok(Array.isArray(tool.capabilities));
+});
+
 test('DENO Intelligence Suite exposes structured document profiling and evidence-rerun What-If Lab', async () => {
   const DENO=require(path.join(ROOT,'lib/deno_intelligence.js'));
-  assert.strictEqual(DENO.version,'1.2.0');
+  assert.strictEqual(DENO.version,'1.3.0');
   for(const id of ['document_profile','regulatory_what_if'])assert.ok(DENO.get(id),id+' must be registered');
   const docs=[{id:'lab-fixture',title:'سند آزمایشگاه',pages:[{page:1,text:'ماده ۱. در صورت تکمیل مدارک، درخواست بررسی می‌شود.\nجدول ۱ | سقف | ۱۰۰ ریال'}]}];
   const profile=await DENO.run('document_profile',{documents:docs});
@@ -1086,8 +1099,10 @@ test('DENO analysis suite: ten regulatory question intents on real Persian PDF-e
   const selected=['d_59251','d_gamcard','d_barat','d_baratpay'];
   const docs=selected.map(id=>{const meta=DOC_BASE.find(d=>d.id===id),pdf=KBT[id];return {id,title:meta&&meta.title||id,no:meta&&meta.no||id,date:meta&&meta.date||'',status:'unknown',kind:'circular',pages:pdf.p.map(([page,text])=>({page,text}))}}).filter(d=>KBT[d.id]);
   assert.ok(docs.length>=3 && docs.reduce((n,d)=>n+d.pages.length,0)>20,'use actual Persian text extracted page-by-page from bundled circular PDFs');
+  const realIngest=require(path.join(ROOT,'lib/deno_nexus.js')).ingest(docs[0],docs.slice(1));assert.strictEqual(realIngest.ok,true);assert.strictEqual(realIngest.document.pageCount,docs[0].pages.length);assert.ok(realIngest.chunks>0&&realIngest.analysis.document.title);
   const initial=await DENO.run('assistant_reply',{query:'اگر یکی از شروط اعتباری برقرار نباشد، چه اثری دارد؟ استثنا، تفاوت اسناد و مسیر اجرایی را با مستندات بررسی کن.',documents:docs});
   assert.strictEqual(initial.kind,'reasoned_analysis');
+  assert.ok(initial.analysis.nexus&&initial.analysis.nexus.version==='1.0.0','assistant path is orchestrated through DENO NEXUS');
   assert.ok(initial.analysis.executionTrace.some(x=>x.step==='independent_agents')&&initial.analysis.executionTrace.some(x=>x.step==='chain_of_verification'));
   assert.ok(initial.analysis.multiHop&&Array.isArray(initial.analysis.multiHop.hops));
   const cases=[
@@ -1179,7 +1194,7 @@ function httpHead(p){
     '/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/sw.js',
     '/lib/pdf.min.js', '/lib/pdf.worker.min.js', '/lib/ocr-core.js', '/lib/ocr-fas.js',
     '/lib/wllama/runtime.js', '/lib/wllama/single.wasm', '/lib/wllama/multi.wasm',
-    '/lib/openchat.js', '/lib/banking_terms.js', '/lib/banking_integration.js',
+    '/lib/openchat.js', '/lib/deno_nexus.js', '/lib/banking_terms.js', '/lib/banking_integration.js',
     '/lib/customer_advisor.js', '/lib/banking_encyclopedia.js', '/lib/workbench.js',
     '/lib/unified_shell.js', '/lib/fa_norm.js', '/lib/banking_taxonomy_v2.js',
     '/lib/banking_knowledge_base.js', '/lib/banking_engine_ui.js',

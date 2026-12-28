@@ -354,9 +354,9 @@ test('BankingKB.importUpdatePack updates sources & logs without mutating baselin
   KB.UPDATE_LOG.shift();
 });
 
-test('sw.js bumps cache to v38 and precaches modular Advanced RAG engines and DENO NEXUS', () => {
+test('sw.js bumps cache to v39 and precaches modular Advanced RAG engines and DENO NEXUS', () => {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('shahr-pc-unified-v38'));
+  assert.ok(sw.includes('shahr-pc-unified-v39'));
   assert.ok(html.indexOf('src="lib/rag_extension_registry.js"')<html.indexOf('src="lib/rag_orchestrator.js"'),'registry must load before orchestrator initialization');
   for (const f of ['advanced_agentic_rag.js','rag_relationships.js','rag_reasoning.js','rag_inference.js','rag_quality.js','rag_orchestrator.js','rag_advanced.js','rag_cognitive.js','rag_computational.js','rag_memory.js','rag_causal.js','rag_trust.js','rag_extension_registry.js','deno_intelligence.js','deno_ui.js']) {
     assert.ok(sw.includes('./lib/' + f), 'sw.js missing ' + f);
@@ -1056,7 +1056,7 @@ test('DENO v1.4.0 exposes explicit capability registry, refuses implicit borrowe
 
 test('PDF upload path falls back to existing Persian OCR engine when PDF.js text extraction is nearly empty', () => {
   assert.ok(html.includes('await circPdf(u)')&&html.includes('await fsrExtract(u,name,m=>circStat(m),{verify:false})'));
-  assert.ok(html.includes('CIRC_LAST_OCR={mode:ox.mode')&&html.includes('lowConfidence:ox.stat&&ox.stat.low'));
+  assert.ok(html.includes('CIRC_LAST_OCR={mode:ox.mode')&&html.includes('lowConfidence:ox.stat&&ox.stat.low'));assert.ok(html.includes('function aiAttachRead')&&html.includes('const ox=await fsrExtract(u,name,m=>toast(m),{verify:false})')&&html.includes('ocr:ocrMeta||null'),'DENO document upload runs local OCR fallback and records quality metadata');
 });
 
 test('DENO NEXUS audits available infrastructure, ingests cited document candidates, plans retrieval and records review-only feedback', async () => {

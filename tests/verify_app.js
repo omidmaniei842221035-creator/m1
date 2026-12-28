@@ -354,9 +354,9 @@ test('BankingKB.importUpdatePack updates sources & logs without mutating baselin
   KB.UPDATE_LOG.shift();
 });
 
-test('sw.js bumps cache to v37 and precaches modular Advanced RAG engines and DENO NEXUS', () => {
+test('sw.js bumps cache to v38 and precaches modular Advanced RAG engines and DENO NEXUS', () => {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('shahr-pc-unified-v37'));
+  assert.ok(sw.includes('shahr-pc-unified-v38'));
   assert.ok(html.indexOf('src="lib/rag_extension_registry.js"')<html.indexOf('src="lib/rag_orchestrator.js"'),'registry must load before orchestrator initialization');
   for (const f of ['advanced_agentic_rag.js','rag_relationships.js','rag_reasoning.js','rag_inference.js','rag_quality.js','rag_orchestrator.js','rag_advanced.js','rag_cognitive.js','rag_computational.js','rag_memory.js','rag_causal.js','rag_trust.js','rag_extension_registry.js','deno_intelligence.js','deno_ui.js']) {
     assert.ok(sw.includes('./lib/' + f), 'sw.js missing ' + f);
@@ -1064,8 +1064,11 @@ test('DENO NEXUS audits available infrastructure, ingests cited document candida
   const audit=Nexus.audit();assert.strictEqual(audit.name,'DENO NEXUS');assert.ok(audit.components.retrieval.status==='available');assert.strictEqual(audit.components.vectorStore.status,'not_implemented');assert.strictEqual(audit.components.feedback.automaticKnowledgeMutation,false);
   const doc={id:'nexus-fixture',title:'آزمایش NEXUS',pages:[{page:2,text:'ماده ۲. در صورت تکمیل مدارک، بررسی درخواست الزامی است. سقف تسهیلات ۱۰۰ میلیون ریال است.'}]};
   const ingested=Nexus.ingest(doc,[]);assert.strictEqual(ingested.ok,true);assert.ok(ingested.chunks>0);assert.ok(ingested.analysis.clauses.length>0);assert.ok(ingested.amountCandidates.some(x=>x.page===2));assert.ok(ingested.graph.nodes.some(x=>x.type==='clause_candidate'&&x.citation.page===2));assert.ok(Nexus.getKnowledgeGraph().documents.some(x=>x.id==='nexus-fixture'));
-  let retrievals=0;const coordinated=Nexus.analyze({query:'شرط و سقف تسهیلات چیست؟',documents:[doc],retrieve(q){retrievals++;return {retrieval:{evidence:[{text:doc.pages[0].text,citation:{documentId:doc.id,title:doc.title,page:2}}],reflection:{coverage:1}},confidence:{band:'medium'},trace:[]}},reason(q,rag,docs){return {summary:'تحلیل نمونه',evidence:rag.retrieval.evidence,interpretations:[],quality:{retrievalCoverage:1},uncertainty:[]}}});
+  let retrievals=0;const coordinated=await Nexus.analyze({query:'شرط و سقف تسهیلات چیست؟',documents:[doc],retrieve(q){retrievals++;return {retrieval:{evidence:[{text:doc.pages[0].text,citation:{documentId:doc.id,title:doc.title,page:2}}],reflection:{coverage:1}},confidence:{band:'medium'},trace:[]}},reason(q,rag,docs){return {summary:'تحلیل نمونه',evidence:rag.retrieval.evidence,interpretations:[],quality:{retrievalCoverage:1},uncertainty:[]}}});
   assert.strictEqual(coordinated.ok,true);assert.ok(retrievals>=1);assert.ok(coordinated.orchestrationTrace.some(x=>x.step==='query_understanding'));
+  const Rvec=require(path.join(ROOT,'lib/advanced_agentic_rag.js'));const encode=t=>{const v=Array(48).fill(0);for(const w of Rvec.tokens(t)){let h=0;for(const ch of w)h=(h*31+ch.codePointAt(0))>>>0;v[h%v.length]++}return v};
+  assert.strictEqual(Nexus.registerAdapter('embedding',{embedBatch:async texts=>texts.map(encode)}).ok,true);assert.strictEqual(Nexus.registerAdapter('cross_encoder',{score:async(q,items)=>items.map(x=>Rvec.tokens(q).filter(t=>Rvec.tokens(x.text).includes(t)).length)}).ok,true);
+  const vectorRun=await Nexus.analyze({query:'وثیقه و مدارک',documents:[{id:'vector-fixture',title:'مستند وثیقه',pages:[{page:4,text:'ارائه مدارک و وثیقه ملکی برای درخواست ضروری است.'}]}],retrieve(){return {retrieval:{evidence:[]}}},reason(q,rag){return {summary:'candidate evidence only',evidence:rag.retrieval.evidence,interpretations:[],quality:{},uncertainty:[]}}});assert.ok(vectorRun.semanticRetrieval.vectorEvidence>0);assert.strictEqual(vectorRun.semanticRetrieval.crossEncoderReranked,true);assert.ok(vectorRun.rag.retrieval.evidence.every(e=>e.citation&&e.citation.page===4));Nexus.unregisterAdapter('cross_encoder');Nexus.unregisterAdapter('embedding');
   const f=Nexus.recordFeedback({rating:'not_helpful',query:'سوال آزمایشی',citations:[{documentId:doc.id,page:2}]});assert.strictEqual(f.ok,true);assert.strictEqual(f.automaticLearning,false);assert.ok(f.record.status.includes('unreviewed'));assert.ok(Nexus.feedbackCases().length>0);const oldStorage=globalThis.localStorage;const mem={};globalThis.localStorage={getItem:k=>mem[k]||null,setItem:(k,v)=>{mem[k]=v},removeItem:k=>delete mem[k]};assert.strictEqual(Nexus.persistFeedback(f.record.id).ok,true);assert.ok(Nexus.feedbackCases().length>0);globalThis.localStorage.removeItem('deno.nexus.feedback.v1');if(oldStorage===undefined)delete globalThis.localStorage;else globalThis.localStorage=oldStorage;Nexus.clearFeedback();
   assert.ok(html.includes('src="lib/deno_nexus.js"'));
   assert.ok(fs.readFileSync(path.join(ROOT,'lib/deno_ui.js'),'utf8').includes('addFeedback(answerBubble'), 'UI collects review-only feedback');
@@ -1107,7 +1110,7 @@ test('DENO analysis suite: ten regulatory question intents on real Persian PDF-e
   const realIngest=require(path.join(ROOT,'lib/deno_nexus.js')).ingest(docs[0],docs.slice(1));assert.strictEqual(realIngest.ok,true);assert.strictEqual(realIngest.document.pageCount,docs[0].pages.length);assert.ok(realIngest.chunks>0&&realIngest.analysis.document.title);
   const initial=await DENO.run('assistant_reply',{query:'اگر یکی از شروط اعتباری برقرار نباشد، چه اثری دارد؟ استثنا، تفاوت اسناد و مسیر اجرایی را با مستندات بررسی کن.',documents:docs});
   assert.strictEqual(initial.kind,'reasoned_analysis');
-  assert.ok(initial.analysis.nexus&&initial.analysis.nexus.version==='1.2.0','assistant path is orchestrated through DENO NEXUS');
+  assert.ok(initial.analysis.nexus&&initial.analysis.nexus.version==='1.3.0'&&initial.analysis.nexus.semanticRetrieval,'assistant path is orchestrated through DENO NEXUS and reports optional vector adapter status');
   assert.ok(initial.analysis.executionTrace.some(x=>x.step==='independent_agents')&&initial.analysis.executionTrace.some(x=>x.step==='chain_of_verification'));
   assert.ok(initial.analysis.multiHop&&Array.isArray(initial.analysis.multiHop.hops));
   const cases=[

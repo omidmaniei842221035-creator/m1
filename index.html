@@ -2479,7 +2479,7 @@ function circChip(name,size,st,extra){const b=$('#circFileBox');if(!b)return;
 async function circFile(name,u,size){
   const ext=(String(name).split('.').pop()||'').toLowerCase();CIRC_FILE=name;circChip(name,size||u.length,'busy','در حال خواندن…');circStat('');
   try{let txt='',pages=0;
-    if(ext==='pdf'||(u[0]===0x25&&u[1]===0x50&&u[2]===0x44&&u[3]===0x46)){const r=await circPdf(u);txt=r.t;pages=r.n}
+    if(ext==='pdf'||(u[0]===0x25&&u[1]===0x50&&u[2]===0x44&&u[3]===0x46)){const r=await circPdf(u);txt=r.t;pages=r.n;if(txt.replace(/\s|-|صفحه|از|\d/g,'').length<40&&typeof fsrExtract==='function'){circStat('متن PDF کافی نیست؛ تلاش برای OCR محلی فارسی…');try{const ox=await fsrExtract(u,name,m=>circStat(m),{verify:false});if(ox.ocrPages>0&&ox.text.replace(/\s|-|صفحه|از|\d/g,'').length>=40){txt=ox.text;pages=ox.n;window.CIRC_LAST_OCR={mode:ox.mode,ocrPages:ox.ocrPages,verPages:ox.verPages,lowConfidence:ox.stat&&ox.stat.low||0,document:name};}}catch(ocrError){window.CIRC_LAST_OCR={mode:'failed',error:String(ocrError&&ocrError.message||ocrError),document:name}}}}
     else if(ext==='docx'||(u[0]===0x50&&u[1]===0x4b))txt=await circDocx(u);
     else txt=new TextDecoder('utf-8').decode(u);
     txt=faFix(String(txt||'')).trim();
